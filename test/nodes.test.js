@@ -362,3 +362,53 @@ test("out-Node: Zahl als msg.topic und übersetzte Fehlermeldung", async () => {
     sock.close()
   }
 })
+
+test("in-Node zeigt offline, Hinweis bei falscher ID und wieder verbunden", async () => {
+  inNode._setTimings(300, 50)
+  try {
+    const port = await freePort()
+    await load([cfgNode, inNode], [
+      { id: "c1", type: "loxone-ici-config", listenPort: port, bindAddress: "127.0.0.1", ownId: "nodered", miniserverId: "ms" },
+      { id: "n1", type: "loxone-ici-in", server: "c1", packetId: "", wires: [[]] }
+    ])
+    const n1 = helper.getNode("n1")
+    const last = () => n1.status.lastCall.args[0].text
+    await wait(500)
+    assert.strictEqual(last(), "loxone-ici-in.status.offline")
+    const pkt = (target) => codec.encode({ ownId: "ms", remoteId: target, packetId: "10", dataType: "digital", value: true }).buffer
+    await sendUdp(pkt("node_red"), port)
+    await wait(150)
+    assert.strictEqual(last(), "loxone-ici-in.status.wrongId")
+    assert.ok(n1.warn.called)
+    await sendUdp(pkt("nodered"), port)
+    await wait(100)
+    assert.strictEqual(last(), "loxone-ici-in.status.connected")
+  } finally {
+    inNode._setTimings(30000, 5000)
+  }
+})
+
+test("belegter Port wird automatisch erneut versucht", async () => {
+  udp._setRetryMs(200)
+  const port = await freePort()
+  const blocker = dgram.createSocket("udp4")
+  await new Promise((r) => blocker.bind(port, "127.0.0.1", r))
+  try {
+    await load([cfgNode, inNode], [
+      { id: "c1", type: "loxone-ici-config", listenPort: port, bindAddress: "127.0.0.1" },
+      { id: "n1", type: "loxone-ici-in", server: "c1", wires: [["h1"]] },
+      { id: "h1", type: "helper" }
+    ])
+    const n1 = helper.getNode("n1")
+    await wait(700)
+    assert.strictEqual(n1.error.callCount, 1, "Fehler nur einmal melden")
+    await new Promise((r) => blocker.close(r))
+    const received = new Promise((r) => helper.getNode("h1").on("input", r))
+    await wait(400)
+    await sendUdp(codec.encode({ ownId: "ms", remoteId: "x", packetId: "a", dataType: "analog", value: 1 }).buffer, port)
+    const msg = await received
+    assert.deepStrictEqual(msg.payload, { a: 1 })
+  } finally {
+    udp._setRetryMs(10000)
+  }
+})

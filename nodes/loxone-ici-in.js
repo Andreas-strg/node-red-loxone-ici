@@ -3,6 +3,10 @@
 const udp = require("../lib/udp-manager")
 const codec = require("../lib/codec")
 
+/** ohne passendes Paket so lange gilt der Miniserver als offline (Loxone wiederholt alle 10 s) */
+let OFFLINE_MS = 30 * 1000
+let WATCHDOG_MS = 5 * 1000
+
 module.exports = function (RED) {
   function LoxoneIciInNode(config) {
     RED.nodes.createNode(this, config)
@@ -26,18 +30,65 @@ module.exports = function (RED) {
     /** packetId -> { value, dataType } : alle Eingänge (Modus ohne Paket-ID) */
     const allValues = new Map()
     let warnedEncrypted = false
+    let warnedWrongId = false
+    let lastErrorCode = null
+    /** Zeitpunkt des letzten passenden Pakets vom Miniserver (0 = noch keins) */
+    let lastFromMiniserver = 0
+    /** letztes Paket, das an eine andere ID ging oder von einem anderen Miniserver kam */
+    let lastMismatch = null
+    /** "listening" | "data" | "offline" | "wrongId" | "error" */
+    let state = "listening"
+    const startedAt = Date.now()
+
+    // Schlüssel ohne Parameter übersetzt der Editor in seiner eigenen Sprache
+    const setState = (next, status) => {
+      state = next
+      node.status(status)
+    }
 
     const showListening = () => {
-      node.status({
+      lastErrorCode = null
+      setState("listening", {
         fill: "green",
         shape: "ring",
-        text: RED._("loxone-ici-in.status.listening", { port: node.port })
+        text: "loxone-ici-in.status.waiting"
       })
     }
 
+    // Loxone wiederholt jeden Ausgang alle 10 s. Kommt länger nichts, ist der Miniserver offline
+    // oder schickt an eine andere Adresse/ID.
+    const watchdog = setInterval(() => {
+      if (state === "error") return
+      const since = lastFromMiniserver || startedAt
+      if (Date.now() - since < OFFLINE_MS) return
+      if (lastMismatch && Date.now() - lastMismatch.at < OFFLINE_MS) {
+        if (state !== "wrongId") {
+          setState("wrongId", { fill: "yellow", shape: "ring", text: "loxone-ici-in.status.wrongId" })
+        }
+        if (!warnedWrongId) {
+          warnedWrongId = true
+          node.warn(RED._("loxone-ici-in.errors.wrongId", {
+            sourceId: lastMismatch.sourceId,
+            targetId: lastMismatch.targetId,
+            miniserverId: node.miniserverId || "-",
+            ownId: node.ownId || "-"
+          }))
+        }
+      } else if (state !== "offline") {
+        setState("offline", { fill: "red", shape: "ring", text: "loxone-ici-in.status.offline" })
+      }
+    }, WATCHDOG_MS)
+
     const onPacket = (packet, rinfo) => {
-      if (node.ownId && packet.targetId !== node.ownId) return
-      if (node.miniserverId && packet.sourceId !== node.miniserverId) return
+      if ((node.ownId && packet.targetId !== node.ownId) || (node.miniserverId && packet.sourceId !== node.miniserverId)) {
+        lastMismatch = { sourceId: packet.sourceId, targetId: packet.targetId, at: Date.now() }
+        return
+      }
+      lastFromMiniserver = Date.now()
+      if (state === "offline" || state === "wrongId" || state === "listening") {
+        warnedWrongId = false
+        if (node.packetId) setState("data", { fill: "green", shape: "dot", text: "loxone-ici-in.status.connected" })
+      }
       if (node.packetId && packet.packetId !== node.packetId) return
 
       if (node.onlyChange) {
@@ -77,7 +128,7 @@ module.exports = function (RED) {
         // Schlüssel statt Text: der Editor übersetzt ihn in seiner eigenen Sprache
         text = "loxone-ici-in.status.connected"
       }
-      node.status({ fill: "green", shape: "dot", text })
+      setState("data", { fill: "green", shape: "dot", text })
     }
 
     const onEncrypted = (rinfo) => {
@@ -88,6 +139,10 @@ module.exports = function (RED) {
     }
 
     const onSocketError = (err) => {
+      const repeated = lastErrorCode === (err.code || err.message)
+      lastErrorCode = err.code || err.message
+      state = "error"
+      if (repeated) return // der Port wird alle 10 s erneut versucht, Fehler nur einmal melden
       if (err.code === "EADDRNOTAVAIL") {
         node.error(RED._("loxone-ici-in.errors.addrNotAvail", { address: node.bindAddress }))
         node.status({ fill: "red", shape: "ring", text: RED._("loxone-ici-in.status.addrNotAvail", { address: node.bindAddress }) })
@@ -103,6 +158,7 @@ module.exports = function (RED) {
     }
 
     if (node.ownId && !codec.isValidId(node.ownId)) {
+      clearInterval(watchdog)
       node.status({ fill: "red", shape: "ring", text: RED._("loxone-ici-in.errors.idTooLong") })
       node.error(RED._("loxone-ici-in.errors.idTooLong"))
       return
@@ -120,9 +176,10 @@ module.exports = function (RED) {
     receiver.on("socket-error", onSocketError)
     if (receiver.error) onSocketError(receiver.error)
     else if (receiver.ready) showListening()
-    else receiver.once("listening", showListening)
+    receiver.on("listening", showListening)
 
     node.on("close", function (removed, done) {
+      clearInterval(watchdog)
       receiver.removeListener("packet", onPacket)
       receiver.removeListener("encrypted", onEncrypted)
       receiver.removeListener("socket-error", onSocketError)
@@ -155,4 +212,10 @@ module.exports = function (RED) {
       (err) => res.status(500).json({ error: err.code || err.message })
     )
   })
+}
+
+/** nur für Tests */
+module.exports._setTimings = function (offlineMs, watchdogMs) {
+  OFFLINE_MS = offlineMs
+  WATCHDOG_MS = watchdogMs
 }

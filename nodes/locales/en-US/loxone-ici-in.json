@@ -22,7 +22,10 @@
       "encrypted": "encrypted packets are not supported",
       "addrNotAvail": "bind address __address__ invalid",
       "addrInUse": "port __port__ in use",
-      "connected": "connected"
+      "connected": "connected",
+      "waiting": "waiting for data",
+      "offline": "offline – no data from Miniserver",
+      "wrongId": "packets for another ID – check IDs"
     },
     "errors": {
       "socket": "UDP port __port__: __error__",
@@ -31,7 +34,8 @@
       "scanFailed": "Search failed: __error__",
       "addrNotAvail": "The bind address __address__ does not belong to this computer. Use an IP of this computer (not the Miniserver's), or simply leave the field empty.",
       "addrInUse": "UDP port __port__ is already used by another program.",
-      "noServer": "No Miniserver (configuration) selected"
+      "noServer": "No Miniserver (configuration) selected",
+      "wrongId": "Packets arrive from Miniserver ID \"__sourceId__\" for ID \"__targetId__\", but the configuration has Miniserver ID \"__miniserverId__\" and own ID \"__ownId__\". Please match the IDs in the configuration node to Loxone Config."
     }
   }
 }

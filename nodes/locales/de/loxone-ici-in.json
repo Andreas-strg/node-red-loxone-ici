@@ -22,7 +22,10 @@
       "encrypted": "verschlüsselte Pakete nicht unterstützt",
       "addrNotAvail": "Bind-Adresse __address__ ungültig",
       "addrInUse": "Port __port__ belegt",
-      "connected": "verbunden"
+      "connected": "verbunden",
+      "waiting": "wartet auf Daten",
+      "offline": "offline – keine Daten vom Miniserver",
+      "wrongId": "Pakete für andere ID – IDs prüfen"
     },
     "errors": {
       "socket": "UDP-Port __port__: __error__",
@@ -31,7 +34,8 @@
       "scanFailed": "Suche fehlgeschlagen: __error__",
       "addrNotAvail": "Die Bind-Adresse __address__ gehört nicht zu diesem Rechner. Hier gehört eine IP dieses Rechners hin (nicht die des Miniservers), am besten das Feld leer lassen.",
       "addrInUse": "UDP-Port __port__ wird schon von einem anderen Programm benutzt.",
-      "noServer": "Kein Miniserver (Konfiguration) ausgewählt"
+      "noServer": "Kein Miniserver (Konfiguration) ausgewählt",
+      "wrongId": "Es kommen Pakete von Miniserver-ID \"__sourceId__\" an ID \"__targetId__\", eingestellt sind aber Miniserver-ID \"__miniserverId__\" und eigene ID \"__ownId__\". Bitte die IDs im Konfigurations-Node an Loxone Config anpassen."
     }
   }
 }
