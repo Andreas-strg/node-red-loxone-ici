@@ -5,14 +5,25 @@
     <dt>payload <span class="property-type">boolean | number | string | object</span></dt>
     <dd>der empfangene Wert. Digital wird zu <code>true</code>/<code>false</code>, Analog zu einer Zahl, Text zu einem String, Smart-Actuator-Werte zu einem Objekt.</dd>
     <dt>topic <span class="property-type">string</span></dt>
-    <dd>Name (ID) des Ausgangs in Loxone Config.</dd>
+    <dd>Paket-ID des Ausgangs in Loxone Config.</dd>
     <dt>dataType <span class="property-type">string</span></dt>
     <dd><code>digital</code>, <code>analog</code>, <code>text</code>, <code>t5</code>, <code>rgbw</code>, <code>singlechannel</code> oder <code>tunablewhite</code>.</dd>
     <dt>loxone <span class="property-type">object</span></dt>
     <dd><code>sourceId</code>, <code>targetId</code>, <code>address</code> und <code>port</code> des Absenders.</dd>
   </dl>
+  <h3>Ohne Paket-ID: alle Eingänge</h3>
+  <p>Ist keine Paket-ID eingetragen, enthält jede Nachricht alle bisher empfangenen Eingänge:</p>
+  <dl class="message-properties">
+    <dt>payload <span class="property-type">object</span></dt>
+    <dd><code>{ "Paket-ID": Wert, … }</code>, z. B. <code>msg.payload["10"]</code>.</dd>
+    <dt>changed <span class="property-type">string</span></dt>
+    <dd>Paket-ID, deren Wert gerade angekommen ist.</dd>
+    <dt>dataTypes <span class="property-type">object</span></dt>
+    <dd>Datentyp je Paket-ID.</dd>
+  </dl>
+  <p>Dieses Format nimmt der out-Node direkt an.</p>
   <h3>Details</h3>
   <p><b>Miniserver</b>: Konfigurations-Node mit IP, IDs und Empfangsport. Mehrere Nodes mit demselben Empfangsport teilen sich einen Socket.</p>
-  <p><b>Eingang</b>: Solange dieser Dialog offen ist, lauscht der Node laufend und zeigt alle empfangenen Pakete als Liste. Ein Klick übernimmt den Eingang. Leer heißt alle Eingänge.</p>
+  <p><b>Paket-ID</b>: Solange dieser Dialog offen ist, lauscht der Node laufend und zeigt alle empfangenen Pakete als Liste. Ein Klick übernimmt die Paket-ID. Leer heißt alle Eingänge.</p>
   <p>Verschlüsselte Intercommunication (Passwort in Loxone Config) wird noch nicht unterstützt.</p>
 </script>

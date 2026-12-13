@@ -49,6 +49,15 @@ msg.dataType  // digital | analog | text | t5 | rgbw | singlechannel | tunablewh
 msg.loxone    // { sourceId, targetId, address, port }
 ```
 
+Ohne Paket-ID enthält jede Nachricht **alle** bisher empfangenen Eingänge als Objekt:
+
+```js
+msg.payload    // { "10": true, "temp": 21.5, ... }  → z. B. msg.payload["10"]
+msg.changed    // Paket-ID, deren Wert gerade angekommen ist
+msg.dataTypes  // { "10": "digital", "temp": "analog", ... }
+msg.loxone     // { sourceId, targetId, address, port }
+```
+
 Mehrere in-Nodes mit demselben Port teilen sich intern einen UDP-Socket.
 
 ### loxone ici out (Node-RED → Loxone)
@@ -74,6 +83,15 @@ Umwandlung von `msg.payload`:
 
 Ungültige Werte erzeugen einen Fehler im Node (abfangbar mit einem *catch*-Node).
 
+**Mehrere Werte auf einmal:** Sind Paket-ID im Node und `msg.topic` leer, darf `msg.payload` mehrere Werte enthalten:
+
+```js
+msg.payload = { "10": true, "temp": 21.5 }                     // Objekt nach Paket-ID
+msg.payload = [ { packetId: "10", value: true, dataType: "digital" }, ... ]  // Array, dataType optional
+```
+
+Bei Datentyp *aus msg.dataType* darf `msg.dataType` bzw. `msg.dataTypes` ein Objekt je Paket-ID sein. Die Ausgabe eines in-Nodes ohne Paket-ID kann also direkt an einen out-Node gehen.
+
 ## Einrichtung in Loxone Config
 
 1. Beim Miniserver die **Netzwerk-Intercommunication** aktivieren und dessen **eigene ID** festlegen (das ist die *Miniserver-ID* im Konfigurations-Node).
@@ -82,6 +100,10 @@ Ungültige Werte erzeugen einen Fehler im Node (abfangbar mit einem *catch*-Node
 4. **Node-RED → Loxone:** Eingänge beim Remote-System anlegen. Deren Paket-ID trägst du im out-Node als *Paket-ID* ein. Alternativ findet die Suche in Loxone Config die Pakete, die der out-Node sendet.
 
 IDs und Namen dürfen höchstens 8 Zeichen lang sein.
+
+## Sprache
+
+Die Nodes gibt es auf Deutsch und Englisch. Node-RED wählt die Sprache automatisch nach der Einstellung im Editor (Benutzereinstellungen → Sprache) bzw. des Browsers.
 
 ## Einschränkungen
 

@@ -70,7 +70,7 @@ test("in-Node 'nur bei Änderung' unterdrückt gleiche Werte", async () => {
   const port = await freePort()
   await load([cfgNode, inNode], [
     { id: "c1", type: "loxone-ici-config", listenPort: port, bindAddress: "127.0.0.1" },
-    { id: "n1", type: "loxone-ici-in", server: "c1", onlyChange: true, wires: [["h1"]] },
+    { id: "n1", type: "loxone-ici-in", server: "c1", packetId: "sw", onlyChange: true, wires: [["h1"]] },
     { id: "h1", type: "helper" }
   ])
   const msgs = []
@@ -86,7 +86,7 @@ test("zwei in-Nodes teilen sich denselben Port, Liste empfangener Eingänge", as
   const port = await freePort()
   await load([cfgNode, inNode], [
     { id: "c1", type: "loxone-ici-config", listenPort: port, bindAddress: "127.0.0.1" },
-    { id: "a", type: "loxone-ici-in", server: "c1", wires: [["ha"]] },
+    { id: "a", type: "loxone-ici-in", server: "c1", packetId: "txt", wires: [["ha"]] },
     { id: "b", type: "loxone-ici-in", server: "c1", wires: [["hb"]] },
     { id: "ha", type: "helper" },
     { id: "hb", type: "helper" }
@@ -250,4 +250,77 @@ test("Suche antwortet sofort, wenn ein Paket ankommt (Long-Polling)", async () =
   const res = await pending
   assert.ok(Date.now() - started < 2000, "Antwort kam zu spät")
   assert.deepStrictEqual(res.body.map((e) => e.packetId), ["a1"])
+})
+
+test("in-Node ohne Paket-ID gibt alle Eingänge als Objekt aus", async () => {
+  const port = await freePort()
+  await load([cfgNode, inNode], [
+    { id: "c1", type: "loxone-ici-config", listenPort: port, bindAddress: "127.0.0.1", ownId: "nr", miniserverId: "ms1" },
+    { id: "n1", type: "loxone-ici-in", server: "c1", packetId: "", onlyChange: true, wires: [["h1"]] },
+    { id: "h1", type: "helper" }
+  ])
+  const msgs = []
+  helper.getNode("h1").on("input", (m) => msgs.push(m))
+  await wait(50)
+  const pkt = (id, type, v) => codec.encode({ ownId: "ms1", remoteId: "nr", packetId: id, dataType: type, value: v }).buffer
+  await sendUdp(pkt("10", "digital", true), port)
+  await sendUdp(pkt("temp", "analog", 21.5), port)
+  await sendUdp(pkt("10", "digital", true), port) // unverändert
+  await sendUdp(pkt("10", "digital", false), port)
+  await wait(200)
+  assert.strictEqual(msgs.length, 3)
+  assert.deepStrictEqual(msgs[1].payload, { 10: true, temp: 21.5 })
+  assert.deepStrictEqual(msgs[2].payload, { 10: false, temp: 21.5 })
+  assert.strictEqual(msgs[2].changed, "10")
+  assert.deepStrictEqual(msgs[2].dataTypes, { 10: "digital", temp: "analog" })
+  assert.strictEqual(msgs[2].topic, undefined)
+})
+
+test("out-Node sendet mehrere Werte aus Objekt und Array", async () => {
+  const port = await freePort()
+  const sock = dgram.createSocket("udp4")
+  const packets = []
+  sock.on("message", (b) => packets.push(codec.decode(b)))
+  await new Promise((r) => sock.bind(port, "127.0.0.1", r))
+  try {
+    await load([cfgNode, outNode], [
+      { id: "c1", type: "loxone-ici-config", host: "127.0.0.1", port, miniserverId: "ms1", ownId: "nr" },
+      { id: "o1", type: "loxone-ici-out", server: "c1", packetId: "", dataType: "msg", repeat: 0 }
+    ])
+    const o1 = helper.getNode("o1")
+    o1.receive({ payload: { 10: false, temp: 21.5 }, dataTypes: { 10: "digital", temp: "analog" } })
+    await wait(200)
+    o1.receive({ payload: [{ packetId: "txt", value: "hallo", dataType: "text" }, { id: "an", value: 3 }] })
+    await wait(200)
+    const byId = Object.fromEntries(packets.map((p) => [p.packetId, p]))
+    assert.strictEqual(packets.length, 4)
+    assert.strictEqual(byId["10"].dataType, "digital")
+    assert.strictEqual(byId["10"].value, false)
+    assert.strictEqual(byId.temp.value, 21.5)
+    assert.strictEqual(byId.txt.value, "hallo")
+    assert.strictEqual(byId.an.value, 3)
+  } finally {
+    sock.close()
+  }
+})
+
+test("out-Node mit msg.topic sendet ein Objekt als Einzelwert (z. B. RGBW)", async () => {
+  const port = await freePort()
+  const sock = dgram.createSocket("udp4")
+  const packets = []
+  sock.on("message", (b) => packets.push(codec.decode(b)))
+  await new Promise((r) => sock.bind(port, "127.0.0.1", r))
+  try {
+    await load([cfgNode, outNode], [
+      { id: "c1", type: "loxone-ici-config", host: "127.0.0.1", port, miniserverId: "ms1", ownId: "nr" },
+      { id: "o1", type: "loxone-ici-out", server: "c1", packetId: "", dataType: "rgbw", repeat: 0 }
+    ])
+    helper.getNode("o1").receive({ topic: "lamp", payload: { red: 10, green: 20, blue: 30, white: 0 } })
+    await wait(200)
+    assert.strictEqual(packets.length, 1)
+    assert.strictEqual(packets[0].packetId, "lamp")
+    assert.strictEqual(packets[0].dataType, "rgbw")
+  } finally {
+    sock.close()
+  }
 })

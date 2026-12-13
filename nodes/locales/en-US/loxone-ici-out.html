@@ -9,6 +9,13 @@
     <dt class="optional">dataType <span class="property-type">string</span></dt>
     <dd>data type, used when <i>from msg.dataType</i> is selected.</dd>
   </dl>
+  <h3>Several values at once</h3>
+  <p>If the packet ID and <code>msg.topic</code> are empty, <code>msg.payload</code> may hold several values:</p>
+  <ul>
+    <li>object: <code>{ "10": true, "temp": 21.5 }</code></li>
+    <li>array: <code>[ { "packetId": "10", "value": true, "dataType": "digital" }, … ]</code> (<code>dataType</code> optional)</li>
+  </ul>
+  <p>With <i>from msg.dataType</i>, <code>msg.dataType</code> or <code>msg.dataTypes</code> may be an object per packet ID. The output of an in node without packet ID fits directly.</p>
   <h3>Details</h3>
   <p><b>Packet ID</b> is the packet ID of the input in Loxone Config (max. 8 characters).</p>
   <p><b>Miniserver</b>: configuration node with IP, port and IDs. Packets are sent from the configuration's listen port so Loxone can match them to the remote system.</p>

@@ -9,6 +9,13 @@
     <dt class="optional">dataType <span class="property-type">string</span></dt>
     <dd>Datentyp, wenn <i>aus msg.dataType</i> gewählt ist.</dd>
   </dl>
+  <h3>Mehrere Werte auf einmal</h3>
+  <p>Sind Paket-ID und <code>msg.topic</code> leer, kann <code>msg.payload</code> mehrere Werte enthalten:</p>
+  <ul>
+    <li>Objekt: <code>{ "10": true, "temp": 21.5 }</code></li>
+    <li>Array: <code>[ { "packetId": "10", "value": true, "dataType": "digital" }, … ]</code> (<code>dataType</code> optional)</li>
+  </ul>
+  <p>Bei <i>aus msg.dataType</i> darf <code>msg.dataType</code> bzw. <code>msg.dataTypes</code> ein Objekt je Paket-ID sein. Die Ausgabe des in-Nodes ohne Paket-ID passt direkt.</p>
   <h3>Details</h3>
   <p><b>Paket-ID</b> ist die Paket-ID des Eingangs in Loxone Config (höchstens 8 Zeichen).</p>
   <p><b>Miniserver</b>: Konfigurations-Node mit IP, Port und IDs. Gesendet wird vom Empfangsport des Konfigurations-Nodes, damit Loxone das Paket dem Remote-System zuordnen kann.</p>

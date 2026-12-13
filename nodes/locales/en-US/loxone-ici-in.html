@@ -5,14 +5,25 @@
     <dt>payload <span class="property-type">boolean | number | string | object</span></dt>
     <dd>the received value. Digital becomes <code>true</code>/<code>false</code>, analog a number, text a string, smart actuator values an object.</dd>
     <dt>topic <span class="property-type">string</span></dt>
-    <dd>name (ID) of the output in Loxone Config.</dd>
+    <dd>packet ID of the output in Loxone Config.</dd>
     <dt>dataType <span class="property-type">string</span></dt>
     <dd><code>digital</code>, <code>analog</code>, <code>text</code>, <code>t5</code>, <code>rgbw</code>, <code>singlechannel</code> or <code>tunablewhite</code>.</dd>
     <dt>loxone <span class="property-type">object</span></dt>
     <dd><code>sourceId</code>, <code>targetId</code>, <code>address</code> and <code>port</code> of the sender.</dd>
   </dl>
+  <h3>Without packet ID: all inputs</h3>
+  <p>If no packet ID is set, every message contains all inputs received so far:</p>
+  <dl class="message-properties">
+    <dt>payload <span class="property-type">object</span></dt>
+    <dd><code>{ "packet ID": value, … }</code>, e.g. <code>msg.payload["10"]</code>.</dd>
+    <dt>changed <span class="property-type">string</span></dt>
+    <dd>packet ID whose value just arrived.</dd>
+    <dt>dataTypes <span class="property-type">object</span></dt>
+    <dd>data type per packet ID.</dd>
+  </dl>
+  <p>The out node accepts this format directly.</p>
   <h3>Details</h3>
   <p><b>Miniserver</b>: configuration node with IP, IDs and listen port. Several nodes with the same listen port share one socket.</p>
-  <p><b>Input</b>: while this dialog is open, the node keeps listening and lists all received packets. Click one to pick it. Empty means all inputs.</p>
+  <p><b>Packet ID</b>: while this dialog is open, the node keeps listening and lists all received packets. Click one to pick its packet ID. Empty means all inputs.</p>
   <p>Encrypted intercommunication (password set in Loxone Config) is not supported yet.</p>
 </script>

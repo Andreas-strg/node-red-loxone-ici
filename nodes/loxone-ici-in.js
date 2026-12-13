@@ -23,6 +23,8 @@ module.exports = function (RED) {
     node.miniserverId = node.server.miniserverId
 
     const lastValues = new Map()
+    /** packetId -> { value, dataType } : alle Eingänge (Modus ohne Paket-ID) */
+    const allValues = new Map()
     let warnedEncrypted = false
 
     const showListening = () => {
@@ -45,17 +47,27 @@ module.exports = function (RED) {
         lastValues.set(key, serialized)
       }
 
-      node.send({
-        topic: packet.packetId,
-        payload: packet.value,
-        dataType: packet.dataType,
-        loxone: {
-          sourceId: packet.sourceId,
-          targetId: packet.targetId,
-          address: rinfo.address,
-          port: rinfo.port
+      const loxone = {
+        sourceId: packet.sourceId,
+        targetId: packet.targetId,
+        address: rinfo.address,
+        port: rinfo.port
+      }
+
+      if (node.packetId) {
+        node.send({ topic: packet.packetId, payload: packet.value, dataType: packet.dataType, loxone })
+      } else {
+        // Ohne Paket-ID: alle bisher empfangenen Eingänge als Objekt { Paket-ID: Wert }
+        allValues.set(packet.packetId, { value: packet.value, dataType: packet.dataType })
+        const payload = {}
+        const dataTypes = {}
+        const ids = Array.from(allValues.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        for (const id of ids) {
+          payload[id] = allValues.get(id).value
+          dataTypes[id] = allValues.get(id).dataType
         }
-      })
+        node.send({ payload, dataTypes, changed: packet.packetId, loxone })
+      }
 
       let text = typeof packet.value === "object" ? JSON.stringify(packet.value) : String(packet.value)
       if (text.length > 30) text = text.slice(0, 29) + "…"

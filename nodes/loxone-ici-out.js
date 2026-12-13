@@ -70,35 +70,75 @@ module.exports = function (RED) {
         done(configError)
         return
       }
-      const packetId = node.packetId || (typeof msg.topic === "string" ? msg.topic.trim() : "")
-      if (!packetId) {
-        done(RED._("loxone-ici-out.errors.noPacketId"))
-        return
+      const typeFor = (entryType, id) => {
+        if (entryType) return entryType
+        if (node.dataType !== "msg") return node.dataType
+        if (msg.dataType && typeof msg.dataType === "object") return msg.dataType[id] || "auto"
+        if (msg.dataTypes && typeof msg.dataTypes === "object") return msg.dataTypes[id] || "auto"
+        return msg.dataType || "auto"
       }
-      const dataType = node.dataType === "msg" ? msg.dataType || "auto" : node.dataType
 
-      let encoded
+      // Mehrere Werte: ohne Paket-ID im Node und ohne msg.topic wird
+      // { Paket-ID: Wert } oder [ { packetId, value, dataType }, ... ] erwartet.
+      const topic = typeof msg.topic === "string" ? msg.topic.trim() : ""
+      let entries
+      if (!node.packetId && !topic && msg.payload !== null && typeof msg.payload === "object" && !Buffer.isBuffer(msg.payload)) {
+        if (Array.isArray(msg.payload)) {
+          entries = msg.payload.map((e) => {
+            const id = e && (e.packetId !== undefined ? e.packetId : e.id)
+            return { packetId: id === undefined || id === null ? "" : String(id).trim(), value: e ? e.value : undefined, dataType: typeFor(e && (e.dataType || e.type), id) }
+          })
+        } else {
+          entries = Object.keys(msg.payload).map((id) => ({ packetId: id.trim(), value: msg.payload[id], dataType: typeFor(null, id) }))
+        }
+        if (!entries.length || entries.some((e) => !e.packetId)) {
+          done(RED._("loxone-ici-out.errors.noPacketId"))
+          return
+        }
+      } else {
+        const packetId = node.packetId || topic
+        if (!packetId) {
+          done(RED._("loxone-ici-out.errors.noPacketId"))
+          return
+        }
+        entries = [{ packetId, value: msg.payload, dataType: typeFor(null, packetId) }]
+      }
+
+      const encodedList = []
       try {
-        encoded = codec.encode({
-          ownId: node.ownId,
-          remoteId: node.miniserverId,
-          packetId,
-          dataType,
-          value: msg.payload
-        })
+        for (const e of entries) {
+          const encoded = codec.encode({
+            ownId: node.ownId,
+            remoteId: node.miniserverId,
+            packetId: e.packetId,
+            dataType: e.dataType,
+            value: e.value
+          })
+          encodedList.push({ packetId: e.packetId, encoded })
+        }
       } catch (err) {
-        node.status({ fill: "red", shape: "ring", text: err.message.slice(0, 40) })
-        done(err)
+        const failed = entries[encodedList.length]
+        const text = (entries.length > 1 ? failed.packetId + ": " : "") + err.message
+        node.status({ fill: "red", shape: "ring", text: text.slice(0, 40) })
+        done(new Error(text))
         return
       }
 
-      const previous = outputs.get(packetId)
-      outputs.set(packetId, { buffer: encoded.buffer, timer: previous && previous.timer })
-      schedule(packetId)
+      for (const { packetId, encoded } of encodedList) {
+        const previous = outputs.get(packetId)
+        outputs.set(packetId, { buffer: encoded.buffer, timer: previous && previous.timer })
+        schedule(packetId)
+      }
 
-      transmit(packetId).then(
+      Promise.all(encodedList.map(({ packetId }) => transmit(packetId))).then(
         () => {
-          let text = typeof encoded.value === "object" ? JSON.stringify(encoded.value) : String(encoded.value)
+          let text
+          if (encodedList.length === 1) {
+            const v = encodedList[0].encoded.value
+            text = typeof v === "object" ? JSON.stringify(v) : String(v)
+          } else {
+            text = RED._("loxone-ici-out.status.multi", { count: encodedList.length })
+          }
           if (text.length > 30) text = text.slice(0, 29) + "…"
           node.status({ fill: "green", shape: "dot", text })
           done()

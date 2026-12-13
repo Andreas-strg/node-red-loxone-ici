@@ -30,6 +30,9 @@
       "noPacketId": "No packet ID: set it in the node or send msg.topic",
       "noServer": "No Miniserver (configuration) selected",
       "sourcePort": "Could not send from port __port__ (__error__), using a random port instead."
+    },
+    "status": {
+      "multi": "__count__ values"
     }
   }
 }
