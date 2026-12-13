@@ -4,6 +4,8 @@ Node-RED nodes for **Loxone Network Intercommunication** (UDP). Node-RED exchang
 
 🇩🇪 [Deutsche Version](README.de.md)
 
+![loxone ici in and out nodes in Node-RED](https://cdn.jsdelivr.net/npm/node-red-contrib-loxone-ici/docs/nodes.png)
+
 The packet format is based on the library [loxone-ici](https://github.com/Multivit4min/loxone-intercommunication).
 
 ## Installation

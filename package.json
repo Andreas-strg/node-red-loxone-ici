@@ -16,6 +16,7 @@
     "nodes",
     "lib",
     "examples",
+    "docs",
     "README.md",
     "README.de.md",
     "LICENSE"
@@ -44,5 +45,9 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Andreas-strg/node-red-loxone-ici.git"
+  },
+  "homepage": "https://github.com/Andreas-strg/node-red-loxone-ici#readme",
+  "bugs": {
+    "url": "https://github.com/Andreas-strg/node-red-loxone-ici/issues"
   }
 }
