@@ -100,7 +100,7 @@ module.exports = function (RED) {
         () => {
           let text = typeof encoded.value === "object" ? JSON.stringify(encoded.value) : String(encoded.value)
           if (text.length > 30) text = text.slice(0, 29) + "…"
-          node.status({ fill: "green", shape: "dot", text: `${packetId}: ${text}` })
+          node.status({ fill: "green", shape: "dot", text })
           done()
         },
         (err) => {

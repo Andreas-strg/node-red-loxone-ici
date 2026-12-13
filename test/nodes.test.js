@@ -237,3 +237,17 @@ test("Liste zeigt nur Eingänge des eingestellten Miniservers und keine veraltet
   await wait(5)
   assert.strictEqual(udp.listSeen(port, { maxAgeMs: 1 }).length, 0)
 })
+
+test("Suche antwortet sofort, wenn ein Paket ankommt (Long-Polling)", async () => {
+  const port = await freePort()
+  await load([cfgNode, inNode], [])
+  const started = Date.now()
+  const pending = helper.request().post("/loxone-ici/scan")
+    .send({ port, bindAddress: "127.0.0.1", duration: 10, untilPacket: true, miniserverId: "ms", ownId: "5" })
+    .then((r) => r)
+  await wait(200)
+  await sendUdp(codec.encode({ ownId: "ms", remoteId: "5", packetId: "a1", dataType: "analog", value: 1 }).buffer, port)
+  const res = await pending
+  assert.ok(Date.now() - started < 2000, "Antwort kam zu spät")
+  assert.deepStrictEqual(res.body.map((e) => e.packetId), ["a1"])
+})

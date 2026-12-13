@@ -59,7 +59,7 @@ module.exports = function (RED) {
 
       let text = typeof packet.value === "object" ? JSON.stringify(packet.value) : String(packet.value)
       if (text.length > 30) text = text.slice(0, 29) + "…"
-      node.status({ fill: "green", shape: "dot", text: `${packet.packetId}: ${text}` })
+      node.status({ fill: "green", shape: "dot", text })
     }
 
     const onEncrypted = (rinfo) => {
@@ -132,7 +132,7 @@ module.exports = function (RED) {
     const address = (body.bindAddress || "").trim() || undefined
     const duration = Math.min(Math.max(Number(body.duration) || 10, 1), 60) * 1000
     const filter = { sourceId: (body.miniserverId || "").trim(), targetId: (body.ownId || "").trim() }
-    udp.scan(port, address, duration, filter).then(
+    udp.scan(port, address, duration, filter, { untilPacket: body.untilPacket === true }).then(
       (list) => res.json(list),
       (err) => res.status(500).json({ error: err.code || err.message })
     )

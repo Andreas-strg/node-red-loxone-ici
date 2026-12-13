@@ -107,7 +107,8 @@
             bindAddress: serverSettings().bindAddress,
             miniserverId: serverSettings().miniserverId,
             ownId: serverSettings().ownId,
-            duration: 1
+            duration: 5,
+            untilPacket: true
           })
         }).done(function (items) {
           scanError = false
