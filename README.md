@@ -60,6 +60,8 @@ msg.dataTypes  // { "10": "digital", "temp": "analog", ... }
 msg.loxone     // { sourceId, targetId, address, port }
 ```
 
+If nothing arrives from the Miniserver for 30 s, the in node shows "offline – no data from Miniserver" and recovers automatically. Packets for another ID show "packets for another ID – check IDs". A busy port is retried every 10 s.
+
 Several in nodes with the same port share one UDP socket.
 
 ### loxone ici out (Node-RED → Loxone)
@@ -102,6 +104,23 @@ With data type *from msg.dataType*, `msg.dataType` or `msg.dataTypes` may be an 
 4. **Node-RED → Loxone:** add inputs to the remote system and enter their packet ID in the out node. Alternatively the search in Loxone Config finds the packets the out node sends.
 
 IDs and packet IDs may be at most 8 characters long.
+
+## Docker / Home Assistant
+
+If Node-RED runs in a container, the UDP listen port has to be published. The **`/udp`** matters: without it the node is listening ("waiting for data") but never receives a packet.
+
+```yaml
+# docker-compose.yml
+services:
+  node-red:
+    ports:
+      - "1880:1880"
+      - "61263:61263/udp"   # listen port from the configuration node
+```
+
+With `docker run`: `-p 61263:61263/udp`. For the Home Assistant add-on, add the port under *Network*. Node-RED directly on Linux with a firewall: `sudo ufw allow 61263/udp`.
+
+In the Loxone remote system enter the IP of the **Docker host**, not of the container.
 
 ## Language
 
