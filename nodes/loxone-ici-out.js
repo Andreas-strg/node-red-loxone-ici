@@ -151,7 +151,8 @@ module.exports = function (RED) {
             const v = encodedList[0].encoded.value
             text = typeof v === "object" ? JSON.stringify(v) : String(v)
           } else {
-            text = RED._("loxone-ici-out.status.multi", { count: encodedList.length })
+            // Schlüssel statt Text: der Editor übersetzt ihn in seiner eigenen Sprache
+            text = "loxone-ici-out.status.sent"
           }
           if (text.length > 30) text = text.slice(0, 29) + "…"
           node.status({ fill: "green", shape: "dot", text })

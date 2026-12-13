@@ -32,7 +32,7 @@
       "sourcePort": "Could not send from port __port__ (__error__), using a random port instead."
     },
     "status": {
-      "multi": "__count__ values"
+      "sent": "sent"
     },
     "codec": {
       "idMissing": "__label__ is missing",

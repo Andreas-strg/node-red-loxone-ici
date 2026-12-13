@@ -22,7 +22,7 @@
       "encrypted": "verschlüsselte Pakete nicht unterstützt",
       "addrNotAvail": "Bind-Adresse __address__ ungültig",
       "addrInUse": "Port __port__ belegt",
-      "all": "verbunden (__count__ Eingänge)"
+      "connected": "verbunden"
     },
     "errors": {
       "socket": "UDP-Port __port__: __error__",

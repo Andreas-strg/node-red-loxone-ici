@@ -74,7 +74,8 @@ module.exports = function (RED) {
         text = typeof packet.value === "object" ? JSON.stringify(packet.value) : String(packet.value)
         if (text.length > 30) text = text.slice(0, 29) + "…"
       } else {
-        text = RED._("loxone-ici-in.status.all", { count: allValues.size })
+        // Schlüssel statt Text: der Editor übersetzt ihn in seiner eigenen Sprache
+        text = "loxone-ici-in.status.connected"
       }
       node.status({ fill: "green", shape: "dot", text })
     }
