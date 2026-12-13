@@ -1,0 +1,198 @@
+"use strict"
+const test = require("node:test")
+const assert = require("node:assert")
+const dgram = require("dgram")
+const helper = require("node-red-node-test-helper")
+const inNode = require("../nodes/loxone-ici-in.js")
+const outNode = require("../nodes/loxone-ici-out.js")
+const cfgNode = require("../nodes/loxone-ici-config.js")
+const codec = require("../lib/codec")
+const udp = require("../lib/udp-manager")
+
+helper.init(require.resolve("node-red"))
+
+function freePort() {
+  return new Promise((resolve) => {
+    const s = dgram.createSocket("udp4")
+    s.bind(0, "127.0.0.1", () => {
+      const { port } = s.address()
+      s.close(() => resolve(port))
+    })
+  })
+}
+
+function sendUdp(buffer, port) {
+  return new Promise((resolve, reject) => {
+    const s = dgram.createSocket("udp4")
+    s.send(buffer, port, "127.0.0.1", (err) => {
+      s.close()
+      err ? reject(err) : resolve()
+    })
+  })
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+test.before(() => new Promise((r) => helper.startServer(r)))
+test.after(() => new Promise((r) => helper.stopServer(r)))
+test.afterEach(async () => {
+  await helper.unload()
+  await udp._reset()
+})
+
+function load(nodes, flow, creds) {
+  return new Promise((resolve) => helper.load(nodes, flow, creds || {}, resolve))
+}
+
+test("in-Node gibt empfangene Werte aus und filtert nach Eingang", async () => {
+  const port = await freePort()
+  await load([cfgNode, inNode], [
+    { id: "c1", type: "loxone-ici-config", listenPort: port, bindAddress: "127.0.0.1", ownId: "nodered", miniserverId: "ms1" },
+    { id: "n1", type: "loxone-ici-in", server: "c1", packetId: "temp", wires: [["h1"]] },
+    { id: "h1", type: "helper" }
+  ])
+  const h1 = helper.getNode("h1")
+  const received = new Promise((resolve) => h1.on("input", resolve))
+  await wait(50)
+  const pkt = (id, value, target = "nodered") =>
+    codec.encode({ ownId: "ms1", remoteId: target, packetId: id, dataType: "analog", value }).buffer
+  await sendUdp(pkt("other", 1), port) // falscher Eingang
+  await sendUdp(pkt("temp", 2, "fremd"), port) // falsche Ziel-ID
+  await sendUdp(pkt("temp", 21.5), port)
+  const msg = await received
+  assert.strictEqual(msg.payload, 21.5)
+  assert.strictEqual(msg.topic, "temp")
+  assert.strictEqual(msg.dataType, "analog")
+  assert.strictEqual(msg.loxone.sourceId, "ms1")
+})
+
+test("in-Node 'nur bei Änderung' unterdrückt gleiche Werte", async () => {
+  const port = await freePort()
+  await load([cfgNode, inNode], [
+    { id: "c1", type: "loxone-ici-config", listenPort: port, bindAddress: "127.0.0.1" },
+    { id: "n1", type: "loxone-ici-in", server: "c1", onlyChange: true, wires: [["h1"]] },
+    { id: "h1", type: "helper" }
+  ])
+  const msgs = []
+  helper.getNode("h1").on("input", (m) => msgs.push(m.payload))
+  await wait(50)
+  const pkt = (v) => codec.encode({ ownId: "ms1", remoteId: "x", packetId: "sw", dataType: "digital", value: v }).buffer
+  for (const v of [true, true, false, false, true]) await sendUdp(pkt(v), port)
+  await wait(200)
+  assert.deepStrictEqual(msgs, [true, false, true])
+})
+
+test("zwei in-Nodes teilen sich denselben Port, Liste empfangener Eingänge", async () => {
+  const port = await freePort()
+  await load([cfgNode, inNode], [
+    { id: "c1", type: "loxone-ici-config", listenPort: port, bindAddress: "127.0.0.1" },
+    { id: "a", type: "loxone-ici-in", server: "c1", wires: [["ha"]] },
+    { id: "b", type: "loxone-ici-in", server: "c1", wires: [["hb"]] },
+    { id: "ha", type: "helper" },
+    { id: "hb", type: "helper" }
+  ])
+  const both = Promise.all([
+    new Promise((r) => helper.getNode("ha").on("input", r)),
+    new Promise((r) => helper.getNode("hb").on("input", r))
+  ])
+  await wait(50)
+  await sendUdp(codec.encode({ ownId: "ms1", remoteId: "x", packetId: "txt", dataType: "text", value: "hi" }).buffer, port)
+  await both
+  const res = await helper.request().get("/loxone-ici/inputs?port=" + port).expect(200)
+  assert.strictEqual(res.body.length, 1)
+  assert.strictEqual(res.body[0].packetId, "txt")
+  assert.strictEqual(res.body[0].dataType, "text")
+  assert.strictEqual(res.body[0].value, "hi")
+})
+
+test("Suche über die Editor-API findet Eingänge ohne deployten Node", async () => {
+  const port = await freePort()
+  await load([cfgNode, inNode], [])
+  const req = helper.request().post("/loxone-ici/scan").send({ port, bindAddress: "127.0.0.1", duration: 1 })
+  const pending = req.then((r) => r)
+  await wait(300)
+  await sendUdp(codec.encode({ ownId: "ms1", remoteId: "x", packetId: "lux", dataType: "analog", value: 300 }).buffer, port)
+  const res = await pending
+  assert.strictEqual(res.status, 200)
+  assert.deepStrictEqual(res.body.map((i) => i.packetId), ["lux"])
+})
+
+test("out-Node sendet korrektes Paket und wiederholt zyklisch", async () => {
+  const port = await freePort()
+  const sock = dgram.createSocket("udp4")
+  const packets = []
+  sock.on("message", (b) => packets.push(codec.decode(b)))
+  await new Promise((r) => sock.bind(port, "127.0.0.1", r))
+  try {
+    await load([cfgNode, outNode], [
+      { id: "c1", type: "loxone-ici-config", host: "127.0.0.1", port, miniserverId: "ms1", ownId: "nodered" },
+      { id: "o1", type: "loxone-ici-out", server: "c1", packetId: "", dataType: "digital", repeat: 0.3 }
+    ])
+    helper.getNode("o1").receive({ topic: "licht", payload: "on" })
+    await wait(800)
+    assert.ok(packets.length >= 2, "erwartet Erstsendung plus Wiederholung, bekam " + packets.length)
+    const p = packets[0]
+    assert.strictEqual(p.sourceId, "nodered")
+    assert.strictEqual(p.targetId, "ms1")
+    assert.strictEqual(p.packetId, "licht")
+    assert.strictEqual(p.dataType, "digital")
+    assert.strictEqual(p.value, true)
+  } finally {
+    sock.close()
+  }
+})
+
+test("out-Node meldet Fehler bei ungültigem Wert", async () => {
+  await load([cfgNode, outNode], [
+    { id: "c1", type: "loxone-ici-config", host: "127.0.0.1", port: 9, miniserverId: "ms1", ownId: "nr" },
+    { id: "o1", type: "loxone-ici-out", server: "c1", packetId: "temp", dataType: "analog", repeat: 0 }
+  ])
+  const o1 = helper.getNode("o1")
+  const errored = new Promise((r) => o1.on("call:error", r))
+  o1.receive({ payload: "keine zahl" })
+  await errored
+})
+
+test("in-Node meldet verständlich, wenn die Bind-Adresse nicht zum Rechner gehört", async () => {
+  const port = await freePort()
+  await load([cfgNode, inNode], [{ id: "c1", type: "loxone-ici-config", listenPort: port, bindAddress: "192.0.2.123" }, { id: "n1", type: "loxone-ici-in", server: "c1", wires: [] }])
+  const n1 = helper.getNode("n1")
+  const err = await new Promise((r) => n1.on("call:error", r))
+  // im Test-Helper sind die Sprachdateien nicht geladen, daher kommt der Schlüssel zurück
+  assert.match(String(err.args[0]), /addrNotAvail|nicht zu diesem Rechner|does not belong/)
+})
+
+test("in- und out-Node melden fehlenden Konfigurations-Node", async () => {
+  await load([cfgNode, inNode, outNode], [
+    { id: "n1", type: "loxone-ici-in", server: "", wires: [] },
+    { id: "o1", type: "loxone-ici-out", server: "", packetId: "x" }
+  ])
+  const o1 = helper.getNode("o1")
+  const errored = new Promise((r) => o1.on("call:error", r))
+  o1.receive({ payload: 1 })
+  const err = await errored
+  assert.match(String(err.args[0]), /noServer/)
+})
+
+test("zwei Miniserver-Konfigurationen in einem Flow", async () => {
+  const p1 = await freePort()
+  const p2 = await freePort()
+  await load([cfgNode, inNode], [
+    { id: "c1", type: "loxone-ici-config", listenPort: p1, bindAddress: "127.0.0.1", ownId: "5", miniserverId: "1" },
+    { id: "c2", type: "loxone-ici-config", listenPort: p2, bindAddress: "127.0.0.1", ownId: "5", miniserverId: "2" },
+    { id: "a", type: "loxone-ici-in", server: "c1", wires: [["ha"]] },
+    { id: "b", type: "loxone-ici-in", server: "c2", wires: [["hb"]] },
+    { id: "ha", type: "helper" },
+    { id: "hb", type: "helper" }
+  ])
+  const got = { a: [], b: [] }
+  helper.getNode("ha").on("input", (m) => got.a.push(m.loxone.sourceId))
+  helper.getNode("hb").on("input", (m) => got.b.push(m.loxone.sourceId))
+  await wait(50)
+  const pkt = (src) => codec.encode({ ownId: src, remoteId: "5", packetId: "10", dataType: "digital", value: true }).buffer
+  await sendUdp(pkt("1"), p1)
+  await sendUdp(pkt("2"), p2)
+  await sendUdp(pkt("9"), p1) // fremder Miniserver auf Port 1 -> ignoriert
+  await wait(200)
+  assert.deepStrictEqual(got, { a: ["1"], b: ["2"] })
+})

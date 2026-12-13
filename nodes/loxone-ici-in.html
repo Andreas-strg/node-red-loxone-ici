@@ -1,0 +1,157 @@
+<script type="text/javascript">
+(function () {
+  function validId(v) {
+    return !v || new TextEncoder().encode(v).length <= 8
+  }
+
+  function formatValue(v) {
+    var s = (v !== null && typeof v === "object") ? JSON.stringify(v) : String(v)
+    return s.length > 40 ? s.slice(0, 39) + "…" : s
+  }
+
+  RED.nodes.registerType("loxone-ici-in", {
+    category: "Loxone",
+    color: "#69B42D",
+    defaults: {
+      name: { value: "" },
+      server: { value: "", type: "loxone-ici-config", required: true },
+      packetId: { value: "", validate: validId },
+      onlyChange: { value: false }
+    },
+    inputs: 0,
+    outputs: 1,
+    icon: "bridge.svg",
+    paletteLabel: function () { return this._("loxone-ici-in.paletteLabel") },
+    label: function () {
+      return this.name || this.packetId || "loxone ici in"
+    },
+    labelStyle: function () { return this.name ? "node_label_italic" : "" },
+
+    oneditprepare: function () {
+      var node = this
+      var $list = $("#loxone-ici-in-list")
+      var $packet = $("#node-input-packetId")
+
+      function selectRow(id) {
+        $list.find("tr.loxone-ici-row").each(function () {
+          var $tr = $(this)
+          $tr.toggleClass("selected", $tr.data("packetId") === id)
+        })
+      }
+
+      function render(items) {
+        $list.empty()
+        if (!items || !items.length) {
+          $("<div>", { class: "loxone-ici-empty" }).text(node._("loxone-ici-in.label.nothingFound")).appendTo($list)
+          return
+        }
+        var $table = $("<table>", { class: "loxone-ici-table" }).appendTo($list)
+        var $head = $("<tr>").appendTo($("<thead>").appendTo($table))
+        ;["colName", "colType", "colValue", "colFrom"].forEach(function (k) {
+          $("<th>").text(node._("loxone-ici-in.label." + k)).appendTo($head)
+        })
+        var $body = $("<tbody>").appendTo($table)
+
+        var $all = $("<tr>", { class: "loxone-ici-row" }).data("packetId", "").appendTo($body)
+        $("<td>", { colspan: 4 }).append($("<i>").text(node._("loxone-ici-in.label.allInputs"))).appendTo($all)
+
+        items.forEach(function (item) {
+          var $tr = $("<tr>", { class: "loxone-ici-row" }).data("packetId", item.packetId).appendTo($body)
+          $("<td>").append($("<code>").text(item.packetId)).appendTo($tr)
+          $("<td>").text(item.dataType).appendTo($tr)
+          $("<td>").text(formatValue(item.value)).appendTo($tr)
+          $("<td>").text(item.sourceId + " (" + item.address + ")").appendTo($tr)
+        })
+
+        $body.on("click", "tr.loxone-ici-row", function () {
+          var id = $(this).data("packetId")
+          $packet.val(id).trigger("change")
+          selectRow(id)
+        })
+        selectRow($packet.val())
+      }
+
+      function serverSettings() {
+        var cfg = RED.nodes.node($("#node-input-server").val())
+        return {
+          port: (cfg && cfg.listenPort) || 61263,
+          bindAddress: (cfg && cfg.bindAddress) || ""
+        }
+      }
+
+      function load() {
+        var port = serverSettings().port
+        $.getJSON("loxone-ici/inputs", { port: port }).done(render).fail(function () { render([]) })
+      }
+
+      $("#loxone-ici-in-scan").on("click", function (e) {
+        e.preventDefault()
+        var $btn = $(this)
+        var seconds = Number($("#loxone-ici-in-duration").val()) || 10
+        $btn.prop("disabled", true)
+        $("#loxone-ici-in-scan-label").text(node._("loxone-ici-in.label.scanning", { seconds: seconds }))
+        $.ajax({
+          url: "loxone-ici/scan",
+          type: "POST",
+          contentType: "application/json",
+          data: JSON.stringify({
+            port: serverSettings().port,
+            bindAddress: serverSettings().bindAddress,
+            duration: seconds
+          })
+        }).done(render).fail(function (xhr) {
+          var err = (xhr.responseJSON && xhr.responseJSON.error) || xhr.statusText
+          RED.notify(node._("loxone-ici-in.errors.scanFailed", { error: err }), "error")
+        }).always(function () {
+          $btn.prop("disabled", false)
+          $("#loxone-ici-in-scan-label").text(node._("loxone-ici-in.label.scan"))
+        })
+      })
+
+      $packet.on("change keyup", function () { selectRow($packet.val()) })
+      $("#node-input-server").on("change", load)
+      load()
+    }
+  })
+})()
+</script>
+
+<style>
+  #loxone-ici-in-list { margin-top: 6px; max-height: 260px; overflow-y: auto; border: 1px solid var(--red-ui-secondary-border-color, #ccc); border-radius: 2px; }
+  #loxone-ici-in-list .loxone-ici-empty { padding: 8px; color: var(--red-ui-secondary-text-color, #888); font-style: italic; }
+  table.loxone-ici-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.loxone-ici-table th { text-align: left; padding: 4px 6px; position: sticky; top: 0; background: var(--red-ui-tertiary-background, #f3f3f3); }
+  table.loxone-ici-table td { padding: 4px 6px; border-top: 1px solid var(--red-ui-secondary-border-color, #eee); }
+  table.loxone-ici-table tr.loxone-ici-row { cursor: pointer; }
+  table.loxone-ici-table tr.loxone-ici-row:hover { background: var(--red-ui-list-item-background-hover, #f0f0f0); }
+  table.loxone-ici-table tr.loxone-ici-row.selected { background: var(--red-ui-list-item-background-selected, #ffebc7); }
+</style>
+
+<script type="text/html" data-template-name="loxone-ici-in">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="loxone-ici-in.label.name"></span></label>
+    <input type="text" id="node-input-name">
+  </div>
+
+  <div class="form-row">
+    <label for="node-input-server"><i class="fa fa-server"></i> <span data-i18n="loxone-ici-in.label.server"></span></label>
+    <input type="text" id="node-input-server">
+  </div>
+
+  <h4 data-i18n="loxone-ici-in.label.filter"></h4>
+  <div class="form-row">
+    <label for="node-input-packetId"><i class="fa fa-sign-in"></i> <span data-i18n="loxone-ici-in.label.packetId"></span></label>
+    <input type="text" id="node-input-packetId" maxlength="8" data-i18n="[placeholder]loxone-ici-in.placeholder.packetId">
+  </div>
+  <div class="form-row">
+    <button type="button" id="loxone-ici-in-scan" class="red-ui-button"><i class="fa fa-search"></i> <span id="loxone-ici-in-scan-label" data-i18n="loxone-ici-in.label.scan"></span></button>
+    <span style="margin-left: 10px" data-i18n="loxone-ici-in.label.duration"></span>
+    <input type="number" id="loxone-ici-in-duration" value="10" min="1" max="60" style="width: 60px">
+    <div id="loxone-ici-in-list"></div>
+  </div>
+  <div class="form-row">
+    <label>&nbsp;</label>
+    <input type="checkbox" id="node-input-onlyChange" style="display: inline-block; width: auto; vertical-align: top;">
+    <label for="node-input-onlyChange" style="width: auto" data-i18n="loxone-ici-in.label.onlyChange"></label>
+  </div>
+</script>

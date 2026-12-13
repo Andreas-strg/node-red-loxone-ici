@@ -1,0 +1,34 @@
+{
+  "loxone-ici-out": {
+    "paletteLabel": "loxone ici out",
+    "label": {
+      "name": "Name",
+      "output": "Output",
+      "packetId": "Output name",
+      "dataType": "Data type",
+      "repeat": "Resend every",
+      "seconds": "seconds (0 = off)",
+      "server": "Miniserver"
+    },
+    "placeholder": {
+      "packetId": "empty = use msg.topic"
+    },
+    "types": {
+      "auto": "automatic (from msg.payload)",
+      "msg": "from msg.dataType",
+      "digital": "Digital",
+      "analog": "Analog",
+      "text": "Text",
+      "t5": "T5 button",
+      "rgbw": "Smart Actuator RGBW",
+      "singlechannel": "Smart Actuator single channel",
+      "tunablewhite": "Smart Actuator Tunable White"
+    },
+    "errors": {
+      "noHost": "no Miniserver IP set",
+      "idTooLong": "IDs may have at most 8 characters",
+      "noPacketId": "No output name: set it in the node or send msg.topic",
+      "noServer": "No Miniserver (configuration) selected"
+    }
+  }
+}

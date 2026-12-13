@@ -1,0 +1,66 @@
+<script type="text/javascript">
+(function () {
+  function validId(v) {
+    return !v || new TextEncoder().encode(v).length <= 8
+  }
+
+  var TYPES = ["auto", "msg", "digital", "analog", "text", "t5", "rgbw", "singlechannel", "tunablewhite"]
+
+  RED.nodes.registerType("loxone-ici-out", {
+    category: "Loxone",
+    color: "#69B42D",
+    defaults: {
+      name: { value: "" },
+      server: { value: "", type: "loxone-ici-config", required: true },
+      packetId: { value: "", validate: validId },
+      dataType: { value: "auto" },
+      repeat: { value: 10, validate: function (v) { return v === "" || (!isNaN(Number(v)) && Number(v) >= 0) } }
+    },
+    inputs: 1,
+    outputs: 0,
+    align: "right",
+    icon: "bridge.svg",
+    paletteLabel: function () { return this._("loxone-ici-out.paletteLabel") },
+    label: function () {
+      return this.name || this.packetId || "loxone ici out"
+    },
+    labelStyle: function () { return this.name ? "node_label_italic" : "" },
+
+    oneditprepare: function () {
+      var node = this
+      var $select = $("#node-input-dataType")
+      TYPES.forEach(function (t) {
+        $("<option>", { value: t }).text(node._("loxone-ici-out.types." + t)).appendTo($select)
+      })
+      $select.val(node.dataType || "auto")
+    }
+  })
+})()
+</script>
+
+<script type="text/html" data-template-name="loxone-ici-out">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="loxone-ici-out.label.name"></span></label>
+    <input type="text" id="node-input-name">
+  </div>
+
+  <div class="form-row">
+    <label for="node-input-server"><i class="fa fa-server"></i> <span data-i18n="loxone-ici-out.label.server"></span></label>
+    <input type="text" id="node-input-server">
+  </div>
+
+  <h4 data-i18n="loxone-ici-out.label.output"></h4>
+  <div class="form-row">
+    <label for="node-input-packetId"><i class="fa fa-sign-out"></i> <span data-i18n="loxone-ici-out.label.packetId"></span></label>
+    <input type="text" id="node-input-packetId" maxlength="8" data-i18n="[placeholder]loxone-ici-out.placeholder.packetId">
+  </div>
+  <div class="form-row">
+    <label for="node-input-dataType"><i class="fa fa-list"></i> <span data-i18n="loxone-ici-out.label.dataType"></span></label>
+    <select id="node-input-dataType" style="width: 70%"></select>
+  </div>
+  <div class="form-row">
+    <label for="node-input-repeat"><i class="fa fa-repeat"></i> <span data-i18n="loxone-ici-out.label.repeat"></span></label>
+    <input type="text" id="node-input-repeat" style="width: 70px">
+    <span data-i18n="loxone-ici-out.label.seconds"></span>
+  </div>
+</script>

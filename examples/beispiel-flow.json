@@ -1,0 +1,8 @@
+[
+  { "id": "a1b2c3d4e5f60010", "type": "loxone-ici-config", "name": "Miniserver", "host": "192.168.1.100", "port": 61263, "miniserverId": "1", "ownId": "5", "listenPort": 61263, "bindAddress": "" },
+  { "id": "a1b2c3d4e5f60001", "type": "loxone-ici-in", "name": "Alle Eingänge vom Miniserver", "server": "a1b2c3d4e5f60010", "packetId": "", "onlyChange": true, "x": 200, "y": 80, "wires": [["a1b2c3d4e5f60002"]] },
+  { "id": "a1b2c3d4e5f60002", "type": "debug", "name": "Empfangen", "active": true, "tosidebar": true, "complete": "true", "targetType": "full", "x": 470, "y": 80, "wires": [] },
+  { "id": "a1b2c3d4e5f60003", "type": "inject", "name": "Licht an", "props": [{ "p": "payload" }], "payload": "true", "payloadType": "bool", "x": 160, "y": 160, "wires": [["a1b2c3d4e5f60005"]] },
+  { "id": "a1b2c3d4e5f60004", "type": "inject", "name": "Licht aus", "props": [{ "p": "payload" }], "payload": "false", "payloadType": "bool", "x": 160, "y": 200, "wires": [["a1b2c3d4e5f60005"]] },
+  { "id": "a1b2c3d4e5f60005", "type": "loxone-ici-out", "name": "", "server": "a1b2c3d4e5f60010", "packetId": "licht", "dataType": "digital", "repeat": 10, "x": 420, "y": 180, "wires": [] }
+]

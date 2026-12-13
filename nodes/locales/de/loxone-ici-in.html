@@ -1,0 +1,19 @@
+<script type="text/html" data-help-name="loxone-ici-in">
+  <p>Empfängt Werte, die ein Loxone Miniserver per <b>Netzwerk-Intercommunication</b> (UDP) sendet.</p>
+  <h3>Ausgaben</h3>
+  <dl class="message-properties">
+    <dt>payload <span class="property-type">boolean | number | string | object</span></dt>
+    <dd>der empfangene Wert. Digital wird zu <code>true</code>/<code>false</code>, Analog zu einer Zahl, Text zu einem String, Smart-Actuator-Werte zu einem Objekt.</dd>
+    <dt>topic <span class="property-type">string</span></dt>
+    <dd>Name (ID) des Ausgangs in Loxone Config.</dd>
+    <dt>dataType <span class="property-type">string</span></dt>
+    <dd><code>digital</code>, <code>analog</code>, <code>text</code>, <code>t5</code>, <code>rgbw</code>, <code>singlechannel</code> oder <code>tunablewhite</code>.</dd>
+    <dt>loxone <span class="property-type">object</span></dt>
+    <dd><code>sourceId</code>, <code>targetId</code>, <code>address</code> und <code>port</code> des Absenders.</dd>
+  </dl>
+  <h3>Details</h3>
+  <p><b>Empfangsport</b> ist der UDP-Port, auf dem Node-RED lauscht (Loxone-Standard 61263). Mehrere Nodes mit demselben Port teilen sich einen Socket.</p>
+  <p><b>Eigene ID</b> ist die ID, die du Node-RED in Loxone Config als Remote-System gegeben hast. Leer nimmt alle Pakete an.</p>
+  <p><b>Eingang</b>: Mit <i>Eingänge suchen</i> lauscht der Node einige Sekunden und zeigt alle empfangenen Pakete als Liste. Ein Klick übernimmt den Eingang. Leer heißt alle Eingänge.</p>
+  <p>Verschlüsselte Intercommunication (Passwort in Loxone Config) wird noch nicht unterstützt.</p>
+</script>

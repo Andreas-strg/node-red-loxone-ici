@@ -1,0 +1,56 @@
+<script type="text/javascript">
+(function () {
+  function validId(v) {
+    return !v || new TextEncoder().encode(v).length <= 8
+  }
+
+  RED.nodes.registerType("loxone-ici-config", {
+    category: "config",
+    defaults: {
+      name: { value: "" },
+      host: { value: "", required: true },
+      port: { value: 61263, required: true, validate: RED.validators.number() },
+      miniserverId: { value: "", validate: validId },
+      ownId: { value: "", validate: validId },
+      listenPort: { value: 61263, required: true, validate: RED.validators.number() },
+      bindAddress: { value: "" }
+    },
+    label: function () {
+      return this.name || ((this.miniserverId ? this.miniserverId + " @ " : "") + (this.host || "Loxone Miniserver"))
+    }
+  })
+})()
+</script>
+
+<script type="text/html" data-template-name="loxone-ici-config">
+  <div class="form-row">
+    <label for="node-config-input-name"><i class="fa fa-tag"></i> <span data-i18n="loxone-ici-config.label.name"></span></label>
+    <input type="text" id="node-config-input-name">
+  </div>
+
+  <h4 data-i18n="loxone-ici-config.label.sending"></h4>
+  <div class="form-row">
+    <label for="node-config-input-host"><i class="fa fa-server"></i> <span data-i18n="loxone-ici-config.label.host"></span></label>
+    <input type="text" id="node-config-input-host" data-i18n="[placeholder]loxone-ici-config.placeholder.host" style="width: 50%">
+    <span data-i18n="loxone-ici-config.label.port"></span>
+    <input type="text" id="node-config-input-port" style="width: 70px">
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-miniserverId"><i class="fa fa-id-card"></i> <span data-i18n="loxone-ici-config.label.miniserverId"></span></label>
+    <input type="text" id="node-config-input-miniserverId" maxlength="8" data-i18n="[placeholder]loxone-ici-config.placeholder.miniserverId">
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-ownId"><i class="fa fa-id-card-o"></i> <span data-i18n="loxone-ici-config.label.ownId"></span></label>
+    <input type="text" id="node-config-input-ownId" maxlength="8" data-i18n="[placeholder]loxone-ici-config.placeholder.ownId">
+  </div>
+
+  <h4 data-i18n="loxone-ici-config.label.receiving"></h4>
+  <div class="form-row">
+    <label for="node-config-input-listenPort"><i class="fa fa-random"></i> <span data-i18n="loxone-ici-config.label.listenPort"></span></label>
+    <input type="text" id="node-config-input-listenPort" style="width: 100px">
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-bindAddress"><i class="fa fa-sitemap"></i> <span data-i18n="loxone-ici-config.label.bindAddress"></span></label>
+    <input type="text" id="node-config-input-bindAddress" data-i18n="[placeholder]loxone-ici-config.placeholder.bindAddress">
+  </div>
+</script>

@@ -1,0 +1,21 @@
+<script type="text/html" data-help-name="loxone-ici-out">
+  <p>Sends values to a Loxone Miniserver via <b>Network Intercommunication</b> (UDP).</p>
+  <h3>Inputs</h3>
+  <dl class="message-properties">
+    <dt>payload <span class="property-type">boolean | number | string | object</span></dt>
+    <dd>the value to send. It is converted to the selected data type, e.g. <code>true</code>, <code>1</code>, <code>"on"</code> become digital 1.</dd>
+    <dt class="optional">topic <span class="property-type">string</span></dt>
+    <dd>output name, used when the field <i>Output name</i> is empty.</dd>
+    <dt class="optional">dataType <span class="property-type">string</span></dt>
+    <dd>data type, used when <i>from msg.dataType</i> is selected.</dd>
+  </dl>
+  <h3>Details</h3>
+  <p><b>Output name</b> is the ID of the input in Loxone Config (max. 8 characters).</p>
+  <p><b>Miniserver ID</b> is the Miniserver's own ID, <b>Own ID</b> the ID of Node-RED as remote system in Loxone Config.</p>
+  <p>Data types: <code>digital</code>, <code>analog</code>, <code>text</code>,
+    <code>t5</code> (number or <code>middle</code>, <code>left_upper</code>, …),
+    <code>rgbw</code> (<code>{red, green, blue, white, fadeTime}</code>, 0–100),
+    <code>singlechannel</code> (number or <code>{channel, fadeTime}</code>),
+    <code>tunablewhite</code> (<code>{temperature, brightness, fadeTime}</code>).</p>
+  <p>Like Loxone itself, the last value is resent cyclically (default every 10 s, 0 = off).</p>
+</script>

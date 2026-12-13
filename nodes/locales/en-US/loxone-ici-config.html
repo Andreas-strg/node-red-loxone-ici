@@ -1,0 +1,15 @@
+<script type="text/html" data-help-name="loxone-ici-config">
+  <p>Connection to a Loxone Miniserver via Network Intercommunication. You can create several configurations, e.g. one per Miniserver, and select them in the in and out nodes.</p>
+  <h3>Sending to the Miniserver</h3>
+  <dl class="message-properties">
+    <dt>Miniserver IP / Port</dt><dd>address and UDP port the Miniserver listens on (Loxone default 61263).</dd>
+    <dt>Miniserver ID</dt><dd>the Miniserver's own ID in Loxone Config.</dd>
+    <dt>Own ID</dt><dd>ID of Node-RED as remote system in Loxone Config. Incoming packets are only accepted when addressed to this ID.</dd>
+  </dl>
+  <h3>Receiving from the Miniserver</h3>
+  <dl class="message-properties">
+    <dt>Listen port</dt><dd>UDP port you configured for the Node-RED remote system in Loxone.</dd>
+    <dt>Bind address</dt><dd>best left empty. If set, it must be an IP of <b>this</b> computer, not of the Miniserver.</dd>
+  </dl>
+  <p>IDs may have at most 8 characters.</p>
+</script>

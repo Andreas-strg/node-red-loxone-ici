@@ -1,0 +1,104 @@
+# node-red-contrib-loxone-ici
+
+Node-RED-Nodes für die **Loxone Netzwerk-Intercommunication** (UDP). Damit tauscht Node-RED Werte mit einem Loxone Miniserver aus, so als wäre Node-RED ein weiterer Miniserver.
+
+*English summary: Node-RED nodes (`loxone ici in` / `loxone ici out` plus a shared Miniserver configuration node) to receive and send values via Loxone Network Intercommunication (UDP). Inputs can be picked from a list of received packets in the editor.*
+
+Das Paketformat stammt aus der Bibliothek [loxone-ici](https://github.com/Multivit4min/loxone-intercommunication).
+
+## Installation
+
+Im Node-RED-Editor unter *Palette verwalten* nach `node-red-contrib-loxone-ici` suchen, oder im Node-RED-Benutzerordner (meist `~/.node-red`):
+
+```
+npm install node-red-contrib-loxone-ici
+```
+
+## Nodes
+
+### Konfigurations-Node „Loxone Miniserver“
+
+Hier wird die Verbindung zu einem Miniserver einmal hinterlegt. Du kannst beliebig viele davon anlegen (z. B. einen pro Miniserver) und sie in den in- und out-Nodes auswählen.
+
+| Feld | Bedeutung |
+|------|-----------|
+| Miniserver-IP / Port | Adresse und UDP-Port, auf dem der Miniserver lauscht (Standard 61263) |
+| Miniserver-ID | eigene ID des Miniservers in Loxone Config |
+| Eigene ID | ID, unter der Node-RED in Loxone Config als Remote-System angelegt ist |
+| Empfangsport | UDP-Port, den du in Loxone beim Remote-System Node-RED eingetragen hast |
+| Bind-Adresse | am besten leer lassen (= alle Netzwerkkarten). Wenn gesetzt, muss es eine IP **dieses** Rechners sein, nicht die des Miniservers |
+
+Eingehende Pakete werden nur angenommen, wenn sie von der eingetragenen Miniserver-ID kommen und an die eigene ID gerichtet sind (leere Felder = keine Prüfung).
+
+### loxone ici in (Loxone → Node-RED)
+
+| Feld | Bedeutung |
+|------|-----------|
+| Miniserver | Konfigurations-Node |
+| Eingang | Name des Ausgangs in Loxone. Leer = alle |
+| Nur bei Wertänderung | gleiche Werte (z. B. zyklische Wiederholungen) werden unterdrückt |
+
+**Eingang visuell auswählen:** Auf *Eingänge suchen* klicken. Der Node lauscht die eingestellte Zeit auf dem Empfangsport und zeigt alle empfangenen Pakete mit Typ, letztem Wert und Absender. Ein Klick auf eine Zeile übernimmt den Eingang. Läuft schon ein in-Node auf dem Port, erscheinen bereits empfangene Eingänge sofort.
+
+Ausgabe:
+
+```js
+msg.payload   // Wert: boolean, number, string oder Objekt
+msg.topic     // Name des Ausgangs in Loxone
+msg.dataType  // digital | analog | text | t5 | rgbw | singlechannel | tunablewhite
+msg.loxone    // { sourceId, targetId, address, port }
+```
+
+Mehrere in-Nodes mit demselben Port teilen sich intern einen UDP-Socket.
+
+### loxone ici out (Node-RED → Loxone)
+
+| Feld | Bedeutung |
+|------|-----------|
+| Miniserver | Konfigurations-Node |
+| Name des Ausgangs | ID des Eingangs in Loxone Config (max. 8 Zeichen). Leer = `msg.topic` |
+| Datentyp | automatisch, aus `msg.dataType` oder fest |
+| Wiederholen alle | letzter Wert wird zyklisch erneut gesendet (Standard 10 s, 0 = aus) |
+
+Umwandlung von `msg.payload`:
+
+| Datentyp | erlaubte Werte |
+|----------|----------------|
+| digital | `true`/`false`, `1`/`0`, `"on"`/`"off"`, `"ein"`/`"aus"` |
+| analog | Zahl oder Zahl als Text (`"21,5"` geht auch) |
+| text | beliebig, Objekte werden zu JSON |
+| t5 | Zahl oder `middle`, `left_upper`, `left_lower`, `right_upper`, `right_lower` |
+| rgbw | `{ red, green, blue, white, fadeTime }` (Farben 0–100, fadeTime in s) |
+| singlechannel | Zahl 0–100 oder `{ channel, fadeTime }` |
+| tunablewhite | `{ temperature, brightness, fadeTime }` |
+
+Ungültige Werte erzeugen einen Fehler im Node (abfangbar mit einem *catch*-Node).
+
+## Einrichtung in Loxone Config
+
+1. Beim Miniserver die **Netzwerk-Intercommunication** aktivieren und dessen **eigene ID** festlegen (das ist die *Miniserver-ID* im Konfigurations-Node).
+2. Ein **Remote-System** für Node-RED anlegen: IP-Adresse des Node-RED-Rechners, einen Port (das ist der *Empfangsport*) und eine ID (das ist die *Eigene ID*). Kein Passwort setzen.
+3. **Loxone → Node-RED:** Ausgänge beim Remote-System anlegen. Deren Namen erscheinen im in-Node.
+4. **Node-RED → Loxone:** Eingänge beim Remote-System anlegen. Deren Namen trägst du im out-Node als *Name des Ausgangs* ein.
+
+IDs und Namen dürfen höchstens 8 Zeichen lang sein.
+
+## Einschränkungen
+
+- Verschlüsselte Intercommunication (Passwort in Loxone Config) wird noch nicht unterstützt. Der in-Node meldet solche Pakete mit einer Warnung.
+- Die Liste im in-Node zeigt nur, was tatsächlich angekommen ist. Die Konfiguration des Miniservers selbst lässt sich über die Intercommunication nicht abfragen.
+
+## Beispiel
+
+Unter *Importieren → Beispiele → node-red-contrib-loxone-ici* gibt es einen Beispiel-Flow.
+
+## Entwicklung
+
+```
+npm install
+npm test
+```
+
+## Lizenz
+
+MIT

@@ -1,0 +1,39 @@
+{
+  "loxone-ici-in": {
+    "paletteLabel": "loxone ici in",
+    "label": {
+      "name": "Name",
+      "packetId": "Input",
+      "onlyChange": "Only send on value change",
+      "filter": "Input selection",
+      "scan": "Search inputs",
+      "scanning": "Listening for __seconds__ s …",
+      "duration": "Search duration (s)",
+      "allInputs": "all inputs",
+      "nothingFound": "No inputs received yet. Is the Miniserver sending to this Node-RED address and port?",
+      "colName": "Name",
+      "colType": "Type",
+      "colValue": "Last value",
+      "colFrom": "From",
+      "server": "Miniserver"
+    },
+    "placeholder": {
+      "packetId": "empty = all inputs"
+    },
+    "status": {
+      "listening": "listening on port __port__",
+      "encrypted": "encrypted packets are not supported",
+      "addrNotAvail": "bind address __address__ invalid",
+      "addrInUse": "port __port__ in use"
+    },
+    "errors": {
+      "socket": "UDP port __port__: __error__",
+      "encrypted": "Received an encrypted packet from __address__. Encrypted intercommunication is not supported yet, please remove the password in Loxone Config.",
+      "idTooLong": "IDs may have at most 8 characters",
+      "scanFailed": "Search failed: __error__",
+      "addrNotAvail": "The bind address __address__ does not belong to this computer. Use an IP of this computer (not the Miniserver's), or simply leave the field empty.",
+      "addrInUse": "UDP port __port__ is already used by another program.",
+      "noServer": "No Miniserver (configuration) selected"
+    }
+  }
+}

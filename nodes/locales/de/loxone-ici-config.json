@@ -1,0 +1,21 @@
+{
+  "loxone-ici-config": {
+    "label": {
+      "name": "Name",
+      "sending": "Senden an den Miniserver",
+      "receiving": "Empfangen vom Miniserver",
+      "host": "Miniserver-IP",
+      "port": "Port",
+      "miniserverId": "Miniserver-ID",
+      "ownId": "Eigene ID",
+      "listenPort": "Empfangsport",
+      "bindAddress": "Bind-Adresse"
+    },
+    "placeholder": {
+      "host": "z. B. 192.168.178.40",
+      "miniserverId": "eigene ID des Miniservers",
+      "ownId": "ID von Node-RED in Loxone Config",
+      "bindAddress": "leer = alle Netzwerkkarten (empfohlen)"
+    }
+  }
+}
