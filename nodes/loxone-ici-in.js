@@ -69,8 +69,13 @@ module.exports = function (RED) {
         node.send({ payload, dataTypes, changed: packet.packetId, loxone })
       }
 
-      let text = typeof packet.value === "object" ? JSON.stringify(packet.value) : String(packet.value)
-      if (text.length > 30) text = text.slice(0, 29) + "…"
+      let text
+      if (node.packetId) {
+        text = typeof packet.value === "object" ? JSON.stringify(packet.value) : String(packet.value)
+        if (text.length > 30) text = text.slice(0, 29) + "…"
+      } else {
+        text = RED._("loxone-ici-in.status.all", { count: allValues.size })
+      }
       node.status({ fill: "green", shape: "dot", text })
     }
 

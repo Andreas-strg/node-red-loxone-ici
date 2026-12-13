@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="60" viewBox="0 0 40 60">
   <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Haus -->
-    <path d="M6 29 L20 17 L34 29 V43 H6 Z" stroke-width="2.5"/>
+    <!-- Haus mit hohem Dach -->
+    <path d="M6 27 L20 13 L34 27 V45 H6 Z" stroke-width="2.5"/>
     <!-- L -->
-    <path d="M16 26 V37 H25" stroke-width="3.5"/>
+    <path d="M16 25 V38 H25" stroke-width="3.5"/>
   </g>
 </svg>

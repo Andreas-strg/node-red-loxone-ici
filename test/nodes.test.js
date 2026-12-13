@@ -274,6 +274,9 @@ test("in-Node ohne Paket-ID gibt alle Eingänge als Objekt aus", async () => {
   assert.strictEqual(msgs[2].changed, "10")
   assert.deepStrictEqual(msgs[2].dataTypes, { 10: "digital", temp: "analog" })
   assert.strictEqual(msgs[2].topic, undefined)
+  const status = helper.getNode("n1").status.lastCall.args[0]
+  // der Test-Helper lädt keine Übersetzungen, daher steht hier der Schlüssel
+  assert.strictEqual(status.text, "loxone-ici-in.status.all")
 })
 
 test("out-Node sendet mehrere Werte aus Objekt und Array", async () => {

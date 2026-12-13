@@ -21,7 +21,8 @@
       "listening": "lauscht auf Port __port__",
       "encrypted": "verschlüsselte Pakete nicht unterstützt",
       "addrNotAvail": "Bind-Adresse __address__ ungültig",
-      "addrInUse": "Port __port__ belegt"
+      "addrInUse": "Port __port__ belegt",
+      "all": "verbunden (__count__ Eingänge)"
     },
     "errors": {
       "socket": "UDP-Port __port__: __error__",

@@ -21,7 +21,8 @@
       "listening": "listening on port __port__",
       "encrypted": "encrypted packets are not supported",
       "addrNotAvail": "bind address __address__ invalid",
-      "addrInUse": "port __port__ in use"
+      "addrInUse": "port __port__ in use",
+      "all": "connected (__count__ inputs)"
     },
     "errors": {
       "socket": "UDP port __port__: __error__",
