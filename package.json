@@ -1,6 +1,6 @@
 {
   "name": "node-red-contrib-loxone-ici",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "description": "Node-RED nodes to send and receive values via Loxone Network Intercommunication (UDP)",
   "keywords": [
     "node-red",
