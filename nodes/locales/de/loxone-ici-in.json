@@ -6,7 +6,6 @@
       "packetId": "Eingang",
       "onlyChange": "Nur bei Wertänderung senden",
       "filter": "Eingang auswählen",
-      "scanning": "Suche läuft, solange dieses Fenster offen ist …",
       "allInputs": "alle Eingänge",
       "nothingFound": "Noch keine Eingänge empfangen. Sendet der Miniserver an diese Node-RED-Adresse und diesen Port?",
       "colName": "Name",

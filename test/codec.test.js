@@ -31,7 +31,8 @@ test("Hin- und Rückweg für alle Datentypen", () => {
     ["digital", 0, false],
     ["analog", "21,5", 21.5],
     ["text", "Hallo Welt", "Hallo Welt"],
-    ["t5", "middle", { button: 16400 }],
+    ["t5", "middle", { button: 4 }],
+    ["t5", { button: 24 }, { button: 24 }],
     ["rgbw", { red: 100, green: 50, blue: 0, white: 10, fadeTime: 1.5 }, { red: 100, green: 50, blue: 0, white: 10, fadeTime: 1.5, bits: 0 }],
     ["singlechannel", 42, { channel: 42, fadeTime: 0 }],
     ["tunablewhite", { temperature: 2700, brightness: 80, fadeTime: 2 }, { temperature: 2700, brightness: 80, fadeTime: 2 }]

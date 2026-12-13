@@ -108,7 +108,7 @@
           var top = $list.scrollTop()
           render(items)
           $list.scrollTop(top)
-          $("#loxone-ici-in-scan-label").text(node._("loxone-ici-in.label.scanning"))
+          $("#loxone-ici-in-scan-label").text("")
         }).fail(function (xhr) {
           var err = (xhr.responseJSON && xhr.responseJSON.error) || xhr.statusText
           $("#loxone-ici-in-scan-label").text(node._("loxone-ici-in.errors.scanFailed", { error: err }))
@@ -159,7 +159,7 @@
     <input type="text" id="node-input-packetId" maxlength="8" data-i18n="[placeholder]loxone-ici-in.placeholder.packetId">
   </div>
   <div class="form-row">
-    <i class="fa fa-refresh fa-spin"></i> <span id="loxone-ici-in-scan-label" data-i18n="loxone-ici-in.label.scanning"></span>
+    <span id="loxone-ici-in-scan-label" class="loxone-ici-scan-error"></span>
     <div id="loxone-ici-in-list"></div>
   </div>
   <div class="form-row">

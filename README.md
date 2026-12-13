@@ -67,7 +67,7 @@ Umwandlung von `msg.payload`:
 | digital | `true`/`false`, `1`/`0`, `"on"`/`"off"`, `"ein"`/`"aus"` |
 | analog | Zahl oder Zahl als Text (`"21,5"` geht auch) |
 | text | beliebig, Objekte werden zu JSON |
-| t5 | Zahl oder `middle`, `left_upper`, `left_lower`, `right_upper`, `right_lower` |
+| t5 | Bitmaske 0–31 (1 links oben, 2 rechts oben, 4 Mitte, 8 links unten, 16 rechts unten) oder `middle`, `left_upper`, … |
 | rgbw | `{ red, green, blue, white, fadeTime }` (Farben 0–100, fadeTime in s) |
 | singlechannel | Zahl 0–100 oder `{ channel, fadeTime }` |
 | tunablewhite | `{ temperature, brightness, fadeTime }` |
