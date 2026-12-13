@@ -35,16 +35,16 @@ Eingehende Pakete werden nur angenommen, wenn sie von der eingetragenen Miniserv
 | Feld | Bedeutung |
 |------|-----------|
 | Miniserver | Konfigurations-Node |
-| Eingang | Name des Ausgangs in Loxone. Leer = alle |
+| Paket-ID | Paket-ID des Ausgangs in Loxone. Leer = alle |
 | Nur bei Wertänderung | gleiche Werte (z. B. zyklische Wiederholungen) werden unterdrückt |
 
-**Eingang visuell auswählen:** Solange der Bearbeitungsdialog des in-Nodes offen ist, lauscht er automatisch auf dem Empfangsport und zeigt alle empfangenen Pakete mit Typ, letztem Wert und Absender. Die Liste aktualisiert sich laufend. Ein Klick auf eine Zeile übernimmt den Eingang.
+**Eingang visuell auswählen:** Solange der Bearbeitungsdialog des in-Nodes offen ist, lauscht er automatisch auf dem Empfangsport und zeigt alle empfangenen Pakete mit Typ, letztem Wert und Absender. Die Liste aktualisiert sich laufend. Die Liste ist nach Paket-ID sortiert. Ein Klick auf eine Zeile übernimmt den Eingang.
 
 Ausgabe:
 
 ```js
 msg.payload   // Wert: boolean, number, string oder Objekt
-msg.topic     // Name des Ausgangs in Loxone
+msg.topic     // Paket-ID des Ausgangs in Loxone
 msg.dataType  // digital | analog | text | t5 | rgbw | singlechannel | tunablewhite
 msg.loxone    // { sourceId, targetId, address, port }
 ```
@@ -56,7 +56,7 @@ Mehrere in-Nodes mit demselben Port teilen sich intern einen UDP-Socket.
 | Feld | Bedeutung |
 |------|-----------|
 | Miniserver | Konfigurations-Node |
-| Name des Ausgangs | ID des Eingangs in Loxone Config (max. 8 Zeichen). Leer = `msg.topic` |
+| Paket-ID | Paket-ID des Eingangs in Loxone Config (max. 8 Zeichen). Leer = `msg.topic` |
 | Datentyp | automatisch, aus `msg.dataType` oder fest |
 | Wiederholen alle | letzter Wert wird zyklisch erneut gesendet (Standard 10 s, 0 = aus) |
 
@@ -79,7 +79,7 @@ Ungültige Werte erzeugen einen Fehler im Node (abfangbar mit einem *catch*-Node
 1. Beim Miniserver die **Netzwerk-Intercommunication** aktivieren und dessen **eigene ID** festlegen (das ist die *Miniserver-ID* im Konfigurations-Node).
 2. Ein **Remote-System** für Node-RED anlegen: IP-Adresse des Node-RED-Rechners, einen Port (das ist der *Empfangsport*) und eine ID (das ist die *Eigene ID*). Kein Passwort setzen.
 3. **Loxone → Node-RED:** Ausgänge beim Remote-System anlegen. Deren Namen erscheinen im in-Node.
-4. **Node-RED → Loxone:** Eingänge beim Remote-System anlegen. Deren Namen trägst du im out-Node als *Name des Ausgangs* ein.
+4. **Node-RED → Loxone:** Eingänge beim Remote-System anlegen. Deren Paket-ID trägst du im out-Node als *Paket-ID* ein. Alternativ findet die Suche in Loxone Config die Pakete, die der out-Node sendet.
 
 IDs und Namen dürfen höchstens 8 Zeichen lang sein.
 

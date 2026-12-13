@@ -60,6 +60,9 @@
         var $all = $("<tr>", { class: "loxone-ici-row" }).data("packetId", "").appendTo($body)
         $("<td>", { colspan: 4 }).append($("<i>").text(node._("loxone-ici-in.label.allInputs"))).appendTo($all)
 
+        items = items.slice().sort(function (a, b) {
+          return String(a.packetId).localeCompare(String(b.packetId), undefined, { numeric: true, sensitivity: "base" })
+        })
         items.forEach(function (item) {
           var $tr = $("<tr>", { class: "loxone-ici-row" }).data("packetId", item.packetId).appendTo($body)
           $("<td>").append($("<code>").text(item.packetId)).appendTo($tr)
@@ -100,7 +103,7 @@
           data: JSON.stringify({
             port: serverSettings().port,
             bindAddress: serverSettings().bindAddress,
-            duration: 3
+            duration: 1
           })
         }).done(function (items) {
           scanError = false
@@ -114,7 +117,7 @@
           $("#loxone-ici-in-scan-label").text(node._("loxone-ici-in.errors.scanFailed", { error: err }))
           scanError = true
         }).always(function () {
-          if (node._loxoneScanActive) node._loxoneScanTimer = setTimeout(scanLoop, scanError ? 5000 : 500)
+          if (node._loxoneScanActive) node._loxoneScanTimer = setTimeout(scanLoop, scanError ? 5000 : 0)
         })
       }
       node._loxoneScanActive = true

@@ -4,7 +4,7 @@
     "label": {
       "name": "Name",
       "output": "Output",
-      "packetId": "Output name",
+      "packetId": "Packet ID",
       "dataType": "Data type",
       "repeat": "Resend every",
       "seconds": "seconds (0 = off)",
@@ -27,7 +27,7 @@
     "errors": {
       "noHost": "no Miniserver IP set",
       "idTooLong": "IDs may have at most 8 characters",
-      "noPacketId": "No output name: set it in the node or send msg.topic",
+      "noPacketId": "No packet ID: set it in the node or send msg.topic",
       "noServer": "No Miniserver (configuration) selected",
       "sourcePort": "Could not send from port __port__ (__error__), using a random port instead."
     }

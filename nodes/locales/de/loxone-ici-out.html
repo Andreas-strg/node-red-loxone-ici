@@ -5,12 +5,12 @@
     <dt>payload <span class="property-type">boolean | number | string | object</span></dt>
     <dd>der zu sendende Wert. Er wird in den gewählten Datentyp umgewandelt, z. B. werden <code>true</code>, <code>1</code>, <code>"ein"</code> zu Digital 1.</dd>
     <dt class="optional">topic <span class="property-type">string</span></dt>
-    <dd>Name des Ausgangs, wenn das Feld <i>Name des Ausgangs</i> leer ist.</dd>
+    <dd>Paket-ID, wenn das Feld <i>Paket-ID</i> leer ist.</dd>
     <dt class="optional">dataType <span class="property-type">string</span></dt>
     <dd>Datentyp, wenn <i>aus msg.dataType</i> gewählt ist.</dd>
   </dl>
   <h3>Details</h3>
-  <p><b>Name des Ausgangs</b> ist die ID des Eingangs in Loxone Config (höchstens 8 Zeichen).</p>
+  <p><b>Paket-ID</b> ist die Paket-ID des Eingangs in Loxone Config (höchstens 8 Zeichen).</p>
   <p><b>Miniserver</b>: Konfigurations-Node mit IP, Port und IDs. Gesendet wird vom Empfangsport des Konfigurations-Nodes, damit Loxone das Paket dem Remote-System zuordnen kann.</p>
   <p>Datentypen: <code>digital</code>, <code>analog</code>, <code>text</code>,
     <code>t5</code> (Zahl oder <code>middle</code>, <code>left_upper</code>, …),
