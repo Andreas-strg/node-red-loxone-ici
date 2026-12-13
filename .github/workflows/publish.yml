@@ -1,21 +1,37 @@
-name: Auf npm veröffentlichen
+name: Release und npm
 
-# Läuft, sobald auf GitHub ein Release veröffentlicht wird.
-# Benötigt das Repository-Secret NPM_TOKEN (npm "Granular Access Token" mit Schreibrecht).
+# Ablauf für eine neue Version:
+#   1. Version in package.json erhöhen und pushen
+#   2. Tag pushen: git tag v1.2.3 && git push origin v1.2.3
+# Dann testet diese Action, veröffentlicht auf npm und legt das GitHub-Release an.
+# Ein von Hand angelegtes Release mit neuem Tag löst sie ebenfalls aus.
+# Benötigt das Repository-Secret NPM_TOKEN (npm Granular Access Token mit
+# Schreibrecht und "Bypass two-factor authentication").
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*.*.*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag, z. B. v0.5.0"
+        required: true
 
 permissions:
-  contents: read
+  contents: write # GitHub-Release anlegen
   id-token: write # für späteres Trusted Publishing (OIDC)
 
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+
 jobs:
-  publish:
+  release:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
 
       - uses: actions/setup-node@v4
         with:
@@ -26,15 +42,30 @@ jobs:
       - run: npm test
 
       - name: Tag und package.json-Version vergleichen
-        if: github.event_name == 'release'
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
           VERSION="$(node -p "require('./package.json').version")"
-          if [ "$TAG" != "$VERSION" ]; then
-            echo "Release-Tag $GITHUB_REF_NAME passt nicht zu package.json ($VERSION)"
+          if [ "${TAG#v}" != "$VERSION" ]; then
+            echo "::error::Tag $TAG passt nicht zu package.json ($VERSION)"
             exit 1
           fi
 
-      - run: npm publish --access public
+      - name: Auf npm veröffentlichen
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          NAME="$(node -p "require('./package.json').name")"
+          if npm view "$NAME@${TAG#v}" version >/dev/null 2>&1; then
+            echo "$NAME@${TAG#v} ist schon auf npm, überspringe."
+          else
+            npm publish --access public
+          fi
+
+      - name: GitHub-Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG gibt es schon."
+          else
+            gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
+          fi

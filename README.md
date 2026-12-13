@@ -123,6 +123,8 @@ npm install
 npm test
 ```
 
+New version: raise `version` in `package.json`, push, then push a tag `vX.Y.Z` (`git tag v0.5.1 && git push origin v0.5.1`). A GitHub Action runs the tests, publishes to npm and creates the GitHub release.
+
 ## License
 
 MIT
