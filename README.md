@@ -38,7 +38,7 @@ Eingehende Pakete werden nur angenommen, wenn sie von der eingetragenen Miniserv
 | Paket-ID | Paket-ID des Ausgangs in Loxone. Leer = alle |
 | Nur bei Wertänderung | gleiche Werte (z. B. zyklische Wiederholungen) werden unterdrückt |
 
-**Eingang visuell auswählen:** Solange der Bearbeitungsdialog des in-Nodes offen ist, lauscht er automatisch auf dem Empfangsport und zeigt alle empfangenen Pakete mit Typ, letztem Wert und Absender. Die Liste aktualisiert sich laufend. Die Liste ist nach Paket-ID sortiert. Ein Klick auf eine Zeile übernimmt den Eingang.
+**Eingang visuell auswählen:** Solange der Bearbeitungsdialog des in-Nodes offen ist, lauscht er automatisch auf dem Empfangsport und zeigt alle empfangenen Pakete mit Typ, letztem Wert und Absender. Die Liste aktualisiert sich laufend. Die Liste ist nach Paket-ID sortiert und zeigt nur Pakete des im Konfigurations-Node eingestellten Miniservers (Miniserver-ID und eigene ID). Einträge, die länger als 60 s nicht mehr empfangen wurden, verschwinden. Ein Klick auf eine Zeile übernimmt den Eingang.
 
 Ausgabe:
 

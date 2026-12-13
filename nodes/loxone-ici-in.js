@@ -120,7 +120,10 @@ module.exports = function (RED) {
   const perm = RED.auth.needsPermission("loxone-ici-in.read")
 
   RED.httpAdmin.get("/loxone-ici/inputs", perm, function (req, res) {
-    res.json(udp.listSeen(Number(req.query.port) || udp.DEFAULT_PORT))
+    res.json(udp.listSeen(Number(req.query.port) || udp.DEFAULT_PORT, {
+      sourceId: (req.query.miniserverId || "").trim(),
+      targetId: (req.query.ownId || "").trim()
+    }))
   })
 
   RED.httpAdmin.post("/loxone-ici/scan", RED.auth.needsPermission("loxone-ici-in.write"), function (req, res) {
@@ -128,7 +131,8 @@ module.exports = function (RED) {
     const port = Number(body.port) || udp.DEFAULT_PORT
     const address = (body.bindAddress || "").trim() || undefined
     const duration = Math.min(Math.max(Number(body.duration) || 10, 1), 60) * 1000
-    udp.scan(port, address, duration).then(
+    const filter = { sourceId: (body.miniserverId || "").trim(), targetId: (body.ownId || "").trim() }
+    udp.scan(port, address, duration, filter).then(
       (list) => res.json(list),
       (err) => res.status(500).json({ error: err.code || err.message })
     )

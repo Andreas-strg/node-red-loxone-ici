@@ -217,3 +217,23 @@ test("out-Node sendet vom Empfangsport des Konfigurations-Nodes", async () => {
     sock.close()
   }
 })
+
+test("Liste zeigt nur Eingänge des eingestellten Miniservers und keine veralteten", async () => {
+  const port = await freePort()
+  await load([cfgNode, inNode], [
+    { id: "c1", type: "loxone-ici-config", listenPort: port, bindAddress: "127.0.0.1", ownId: "5", miniserverId: "ms" },
+    { id: "n1", type: "loxone-ici-in", server: "c1", wires: [[]] }
+  ])
+  await wait(50)
+  const pkt = (src, id) => codec.encode({ ownId: src, remoteId: "5", packetId: id, dataType: "digital", value: false }).buffer
+  await sendUdp(pkt("1", "10"), port) // alte Miniserver-ID
+  await sendUdp(pkt("ms", "10"), port)
+  await sendUdp(pkt("ms", "x14"), port)
+  await wait(100)
+  const res = await helper.request().get(`/loxone-ici/inputs?port=${port}&miniserverId=ms&ownId=5`).expect(200)
+  assert.deepStrictEqual(res.body.map((e) => e.sourceId + ":" + e.packetId).sort(), ["ms:10", "ms:x14"])
+  const all = udp.listSeen(port, { maxAgeMs: 0 })
+  assert.strictEqual(all.length, 3)
+  await wait(5)
+  assert.strictEqual(udp.listSeen(port, { maxAgeMs: 1 }).length, 0)
+})

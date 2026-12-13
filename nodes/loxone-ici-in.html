@@ -83,13 +83,15 @@
         var cfg = RED.nodes.node($("#node-input-server").val())
         return {
           port: (cfg && cfg.listenPort) || 61263,
-          bindAddress: (cfg && cfg.bindAddress) || ""
+          bindAddress: (cfg && cfg.bindAddress) || "",
+          miniserverId: (cfg && cfg.miniserverId) || "",
+          ownId: (cfg && cfg.ownId) || ""
         }
       }
 
       function load() {
-        var port = serverSettings().port
-        $.getJSON("loxone-ici/inputs", { port: port }).done(render).fail(function () { render([]) })
+        var st = serverSettings()
+        $.getJSON("loxone-ici/inputs", { port: st.port, miniserverId: st.miniserverId, ownId: st.ownId }).done(render).fail(function () { render([]) })
       }
 
       // Suche läuft automatisch, solange der Dialog offen ist
@@ -103,6 +105,8 @@
           data: JSON.stringify({
             port: serverSettings().port,
             bindAddress: serverSettings().bindAddress,
+            miniserverId: serverSettings().miniserverId,
+            ownId: serverSettings().ownId,
             duration: 1
           })
         }).done(function (items) {
