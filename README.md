@@ -105,7 +105,7 @@ With data type *from msg.dataType*, `msg.dataType` or `msg.dataTypes` may be an 
 
 IDs and packet IDs may be at most 8 characters long.
 
-## Docker / Home Assistant
+## Docker
 
 If Node-RED runs in a container, the UDP listen port has to be published. The **`/udp`** matters: without it the node is listening ("waiting for data") but never receives a packet.
 
@@ -118,7 +118,7 @@ services:
       - "61263:61263/udp"   # listen port from the configuration node
 ```
 
-With `docker run`: `-p 61263:61263/udp`. For the Home Assistant add-on, add the port under *Network*. Node-RED directly on Linux with a firewall: `sudo ufw allow 61263/udp`.
+With `docker run`: `-p 61263:61263/udp`. Node-RED directly on Linux with a firewall: `sudo ufw allow 61263/udp`.
 
 In the Loxone remote system enter the IP of the **Docker host**, not of the container.
 

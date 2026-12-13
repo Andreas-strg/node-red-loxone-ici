@@ -105,7 +105,7 @@ Bei Datentyp *aus msg.dataType* darf `msg.dataType` bzw. `msg.dataTypes` ein Obj
 
 IDs und Paket-IDs dürfen höchstens 8 Zeichen lang sein.
 
-## Docker / Home Assistant
+## Docker
 
 Läuft Node-RED in einem Container, muss der UDP-Empfangsport freigegeben werden. Wichtig ist das **`/udp`**, ohne lauscht der Node zwar („wartet auf Daten“), bekommt aber nie ein Paket.
 
@@ -118,7 +118,7 @@ services:
       - "61263:61263/udp"   # Empfangsport aus dem Konfigurations-Node
 ```
 
-Mit `docker run`: `-p 61263:61263/udp`. Beim Home-Assistant-Add-on den Port unter *Netzwerk* eintragen. Läuft Node-RED direkt auf Linux mit Firewall: `sudo ufw allow 61263/udp`.
+Mit `docker run`: `-p 61263:61263/udp`. Läuft Node-RED direkt auf Linux mit Firewall: `sudo ufw allow 61263/udp`.
 
 Im Loxone-Remote-System gehört die IP des **Docker-Hosts** eingetragen, nicht die des Containers.
 
