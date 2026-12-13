@@ -42,6 +42,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Andreas-strg/node-red-contrib-loxone-ici.git"
+    "url": "git+https://github.com/Andreas-strg/node-red-loxone-ici.git"
   }
 }
