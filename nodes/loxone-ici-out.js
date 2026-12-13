@@ -34,10 +34,25 @@ module.exports = function (RED) {
       node.status({ fill: "red", shape: "ring", text: configError })
     }
 
+    // Vom Empfangsport des Konfigurations-Nodes senden (Loxone erwartet IP + Port
+    // des Remote-Systems). Klappt das Binden nicht, wird von einem freien Port gesendet.
+    let receiver = null
+    const onSourceError = (err) => {
+      node.warn(RED._("loxone-ici-out.errors.sourcePort", { port: node.server.listenPort, error: err.code || err.message }))
+    }
+    if (!configError) {
+      try {
+        receiver = udp.acquire(node.server.listenPort, node.server.bindAddress)
+        receiver.on("socket-error", onSourceError)
+      } catch (err) {
+        receiver = null
+      }
+    }
+
     const transmit = (packetId) => {
       const entry = outputs.get(packetId)
       if (!entry) return Promise.resolve()
-      return udp.send(entry.buffer, node.port, node.host)
+      return udp.send(entry.buffer, node.port, node.host, receiver)
     }
 
     const schedule = (packetId) => {
@@ -99,7 +114,10 @@ module.exports = function (RED) {
       for (const entry of outputs.values()) clearInterval(entry.timer)
       outputs.clear()
       node.status({})
-      done()
+      const r = receiver
+      receiver = null
+      if (r) r.removeListener("socket-error", onSourceError)
+      udp.release(r).then(() => done(), () => done())
     })
   }
 

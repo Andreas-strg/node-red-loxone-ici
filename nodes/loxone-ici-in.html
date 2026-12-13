@@ -4,6 +4,11 @@
     return !v || new TextEncoder().encode(v).length <= 8
   }
 
+  function stopScan(node) {
+    node._loxoneScanActive = false
+    clearTimeout(node._loxoneScanTimer)
+  }
+
   function formatValue(v) {
     var s = (v !== null && typeof v === "object") ? JSON.stringify(v) : String(v)
     return s.length > 40 ? s.slice(0, 39) + "…" : s
@@ -84,12 +89,10 @@
         $.getJSON("loxone-ici/inputs", { port: port }).done(render).fail(function () { render([]) })
       }
 
-      $("#loxone-ici-in-scan").on("click", function (e) {
-        e.preventDefault()
-        var $btn = $(this)
-        var seconds = Number($("#loxone-ici-in-duration").val()) || 10
-        $btn.prop("disabled", true)
-        $("#loxone-ici-in-scan-label").text(node._("loxone-ici-in.label.scanning", { seconds: seconds }))
+      // Suche läuft automatisch, solange der Dialog offen ist
+      var scanError = false
+      function scanLoop() {
+        if (!node._loxoneScanActive) return
         $.ajax({
           url: "loxone-ici/scan",
           type: "POST",
@@ -97,21 +100,33 @@
           data: JSON.stringify({
             port: serverSettings().port,
             bindAddress: serverSettings().bindAddress,
-            duration: seconds
+            duration: 3
           })
-        }).done(render).fail(function (xhr) {
+        }).done(function (items) {
+          scanError = false
+          if (!node._loxoneScanActive) return
+          var top = $list.scrollTop()
+          render(items)
+          $list.scrollTop(top)
+          $("#loxone-ici-in-scan-label").text(node._("loxone-ici-in.label.scanning"))
+        }).fail(function (xhr) {
           var err = (xhr.responseJSON && xhr.responseJSON.error) || xhr.statusText
-          RED.notify(node._("loxone-ici-in.errors.scanFailed", { error: err }), "error")
+          $("#loxone-ici-in-scan-label").text(node._("loxone-ici-in.errors.scanFailed", { error: err }))
+          scanError = true
         }).always(function () {
-          $btn.prop("disabled", false)
-          $("#loxone-ici-in-scan-label").text(node._("loxone-ici-in.label.scan"))
+          if (node._loxoneScanActive) node._loxoneScanTimer = setTimeout(scanLoop, scanError ? 5000 : 500)
         })
-      })
+      }
+      node._loxoneScanActive = true
+      scanLoop()
 
       $packet.on("change keyup", function () { selectRow($packet.val()) })
       $("#node-input-server").on("change", load)
       load()
-    }
+    },
+    oneditsave: function () { stopScan(this) },
+    oneditcancel: function () { stopScan(this) },
+    oneditdelete: function () { stopScan(this) }
   })
 })()
 </script>
@@ -144,9 +159,7 @@
     <input type="text" id="node-input-packetId" maxlength="8" data-i18n="[placeholder]loxone-ici-in.placeholder.packetId">
   </div>
   <div class="form-row">
-    <button type="button" id="loxone-ici-in-scan" class="red-ui-button"><i class="fa fa-search"></i> <span id="loxone-ici-in-scan-label" data-i18n="loxone-ici-in.label.scan"></span></button>
-    <span style="margin-left: 10px" data-i18n="loxone-ici-in.label.duration"></span>
-    <input type="number" id="loxone-ici-in-duration" value="10" min="1" max="60" style="width: 60px">
+    <i class="fa fa-refresh fa-spin"></i> <span id="loxone-ici-in-scan-label" data-i18n="loxone-ici-in.label.scanning"></span>
     <div id="loxone-ici-in-list"></div>
   </div>
   <div class="form-row">

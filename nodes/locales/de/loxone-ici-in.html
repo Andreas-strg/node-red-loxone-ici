@@ -12,8 +12,7 @@
     <dd><code>sourceId</code>, <code>targetId</code>, <code>address</code> und <code>port</code> des Absenders.</dd>
   </dl>
   <h3>Details</h3>
-  <p><b>Empfangsport</b> ist der UDP-Port, auf dem Node-RED lauscht (Loxone-Standard 61263). Mehrere Nodes mit demselben Port teilen sich einen Socket.</p>
-  <p><b>Eigene ID</b> ist die ID, die du Node-RED in Loxone Config als Remote-System gegeben hast. Leer nimmt alle Pakete an.</p>
-  <p><b>Eingang</b>: Mit <i>Eingänge suchen</i> lauscht der Node einige Sekunden und zeigt alle empfangenen Pakete als Liste. Ein Klick übernimmt den Eingang. Leer heißt alle Eingänge.</p>
+  <p><b>Miniserver</b>: Konfigurations-Node mit IP, IDs und Empfangsport. Mehrere Nodes mit demselben Empfangsport teilen sich einen Socket.</p>
+  <p><b>Eingang</b>: Solange dieser Dialog offen ist, lauscht der Node laufend und zeigt alle empfangenen Pakete als Liste. Ein Klick übernimmt den Eingang. Leer heißt alle Eingänge.</p>
   <p>Verschlüsselte Intercommunication (Passwort in Loxone Config) wird noch nicht unterstützt.</p>
 </script>

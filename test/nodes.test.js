@@ -196,3 +196,24 @@ test("zwei Miniserver-Konfigurationen in einem Flow", async () => {
   await wait(200)
   assert.deepStrictEqual(got, { a: ["1"], b: ["2"] })
 })
+
+test("out-Node sendet vom Empfangsport des Konfigurations-Nodes", async () => {
+  const target = await freePort()
+  const listen = await freePort()
+  const sock = dgram.createSocket("udp4")
+  const from = []
+  sock.on("message", (b, rinfo) => from.push(rinfo.port))
+  await new Promise((r) => sock.bind(target, "127.0.0.1", r))
+  try {
+    await load([cfgNode, outNode], [
+      { id: "c1", type: "loxone-ici-config", host: "127.0.0.1", port: target, listenPort: listen, bindAddress: "127.0.0.1", miniserverId: "1", ownId: "5" },
+      { id: "o1", type: "loxone-ici-out", server: "c1", packetId: "test", dataType: "digital", repeat: 0 }
+    ])
+    await wait(50)
+    helper.getNode("o1").receive({ payload: true })
+    await wait(200)
+    assert.deepStrictEqual(from, [listen])
+  } finally {
+    sock.close()
+  }
+})

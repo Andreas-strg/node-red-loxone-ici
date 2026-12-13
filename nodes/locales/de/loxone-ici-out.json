@@ -28,7 +28,8 @@
       "noHost": "keine Miniserver-IP eingetragen",
       "idTooLong": "IDs dürfen höchstens 8 Zeichen haben",
       "noPacketId": "Kein Ausgangsname: im Node eintragen oder msg.topic mitschicken",
-      "noServer": "Kein Miniserver (Konfiguration) ausgewählt"
+      "noServer": "Kein Miniserver (Konfiguration) ausgewählt",
+      "sourcePort": "Konnte nicht von Port __port__ senden (__error__), sende von einem freien Port."
     }
   }
 }

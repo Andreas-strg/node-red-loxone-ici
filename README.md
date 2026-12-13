@@ -38,7 +38,7 @@ Eingehende Pakete werden nur angenommen, wenn sie von der eingetragenen Miniserv
 | Eingang | Name des Ausgangs in Loxone. Leer = alle |
 | Nur bei Wertänderung | gleiche Werte (z. B. zyklische Wiederholungen) werden unterdrückt |
 
-**Eingang visuell auswählen:** Auf *Eingänge suchen* klicken. Der Node lauscht die eingestellte Zeit auf dem Empfangsport und zeigt alle empfangenen Pakete mit Typ, letztem Wert und Absender. Ein Klick auf eine Zeile übernimmt den Eingang. Läuft schon ein in-Node auf dem Port, erscheinen bereits empfangene Eingänge sofort.
+**Eingang visuell auswählen:** Solange der Bearbeitungsdialog des in-Nodes offen ist, lauscht er automatisch auf dem Empfangsport und zeigt alle empfangenen Pakete mit Typ, letztem Wert und Absender. Die Liste aktualisiert sich laufend. Ein Klick auf eine Zeile übernimmt den Eingang.
 
 Ausgabe:
 
