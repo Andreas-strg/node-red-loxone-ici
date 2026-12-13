@@ -324,3 +324,38 @@ test("out-Node mit msg.topic sendet ein Objekt als Einzelwert (z. B. RGBW)", asy
     sock.close()
   }
 })
+
+test("Konfiguration bereinigt die Miniserver-Adresse", () => {
+  const { normalizeHost } = require("../nodes/loxone-ici-config.js")
+  assert.strictEqual(normalizeHost("http://192.168.178.40/"), "192.168.178.40")
+  assert.strictEqual(normalizeHost(" 192.168.178.40:80 "), "192.168.178.40")
+  assert.strictEqual(normalizeHost("miniserver.local"), "miniserver.local")
+  assert.strictEqual(normalizeHost("fe80::1"), "fe80::1")
+})
+
+test("out-Node: Zahl als msg.topic und übersetzte Fehlermeldung", async () => {
+  const port = await freePort()
+  const sock = dgram.createSocket("udp4")
+  const packets = []
+  sock.on("message", (b) => packets.push(codec.decode(b)))
+  await new Promise((r) => sock.bind(port, "127.0.0.1", r))
+  try {
+    await load([cfgNode, outNode], [
+      { id: "c1", type: "loxone-ici-config", host: "http://127.0.0.1/", port, miniserverId: "ms1", ownId: "nr" },
+      { id: "o1", type: "loxone-ici-out", server: "c1", packetId: "", dataType: "analog", repeat: 0 }
+    ])
+    const o1 = helper.getNode("o1")
+    o1.receive({ topic: 10, payload: 7 })
+    await wait(200)
+    assert.strictEqual(packets.length, 1)
+    assert.strictEqual(packets[0].packetId, "10")
+    const err = new Promise((r) => o1.on("call:error", (call) => r(call.args[0])))
+    o1.receive({ topic: "x", payload: "keine zahl" })
+    const e = await err
+    const text = String(e && e.message ? e.message : e)
+    assert.ok(!text.includes("loxone-ici-out.codec"), text)
+    assert.ok(text.includes("keine zahl"), text)
+  } finally {
+    sock.close()
+  }
+})

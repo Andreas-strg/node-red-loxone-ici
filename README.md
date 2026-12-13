@@ -1,14 +1,14 @@
 # node-red-contrib-loxone-ici
 
-Node-RED-Nodes für die **Loxone Netzwerk-Intercommunication** (UDP). Damit tauscht Node-RED Werte mit einem Loxone Miniserver aus, so als wäre Node-RED ein weiterer Miniserver.
+Node-RED nodes for **Loxone Network Intercommunication** (UDP). Node-RED exchanges values with a Loxone Miniserver as if it were another Miniserver.
 
-*English summary: Node-RED nodes (`loxone ici in` / `loxone ici out` plus a shared Miniserver configuration node) to receive and send values via Loxone Network Intercommunication (UDP). Inputs can be picked from a list of received packets in the editor.*
+🇩🇪 [Deutsche Version](README.de.md)
 
-Das Paketformat stammt aus der Bibliothek [loxone-ici](https://github.com/Multivit4min/loxone-intercommunication).
+The packet format is based on the library [loxone-ici](https://github.com/Multivit4min/loxone-intercommunication).
 
 ## Installation
 
-Im Node-RED-Editor unter *Palette verwalten* nach `node-red-contrib-loxone-ici` suchen, oder im Node-RED-Benutzerordner (meist `~/.node-red`):
+In the Node-RED editor open *Manage palette* and search for `node-red-contrib-loxone-ici`, or run this in your Node-RED user directory (usually `~/.node-red`):
 
 ```
 npm install node-red-contrib-loxone-ici
@@ -16,111 +16,111 @@ npm install node-red-contrib-loxone-ici
 
 ## Nodes
 
-### Konfigurations-Node „Loxone Miniserver“
+### Configuration node "Loxone Miniserver"
 
-Hier wird die Verbindung zu einem Miniserver einmal hinterlegt. Du kannst beliebig viele davon anlegen (z. B. einen pro Miniserver) und sie in den in- und out-Nodes auswählen.
+Stores the connection to one Miniserver. You can create as many as you like (e.g. one per Miniserver) and pick them in the in and out nodes.
 
-| Feld | Bedeutung |
-|------|-----------|
-| Miniserver-IP / Port | Adresse und UDP-Port, auf dem der Miniserver lauscht (Standard 61263) |
-| Miniserver-ID | eigene ID des Miniservers in Loxone Config |
-| Eigene ID | ID, unter der Node-RED in Loxone Config als Remote-System angelegt ist |
-| Empfangsport | UDP-Port, den du in Loxone beim Remote-System Node-RED eingetragen hast |
-| Bind-Adresse | am besten leer lassen (= alle Netzwerkkarten). Wenn gesetzt, muss es eine IP **dieses** Rechners sein, nicht die des Miniservers |
+| Field | Meaning |
+|-------|---------|
+| Miniserver IP / port | address and UDP port the Miniserver listens on (default 61263). `http://` or a path are removed automatically |
+| Miniserver ID | the Miniserver's own ID in Loxone Config |
+| Own ID | ID of the remote system for Node-RED in Loxone Config |
+| Listen port | UDP port you entered for the Node-RED remote system in Loxone Config |
+| Bind address | best left empty (= all network interfaces). If set, it must be an IP of **this** computer, not of the Miniserver |
 
-Eingehende Pakete werden nur angenommen, wenn sie von der eingetragenen Miniserver-ID kommen und an die eigene ID gerichtet sind (leere Felder = keine Prüfung).
+Incoming packets are only accepted if they come from the configured Miniserver ID and are addressed to the own ID (empty fields = no check).
 
 ### loxone ici in (Loxone → Node-RED)
 
-| Feld | Bedeutung |
-|------|-----------|
-| Miniserver | Konfigurations-Node |
-| Paket-ID | Paket-ID des Ausgangs in Loxone. Leer = alle |
-| Nur bei Wertänderung | gleiche Werte (z. B. zyklische Wiederholungen) werden unterdrückt |
+| Field | Meaning |
+|-------|---------|
+| Miniserver | configuration node |
+| Packet ID | packet ID of the output in Loxone. Empty = all |
+| Only on change | identical values (e.g. cyclic repeats) are suppressed |
 
-**Eingang visuell auswählen:** Solange der Bearbeitungsdialog des in-Nodes offen ist, lauscht er automatisch auf dem Empfangsport und zeigt alle empfangenen Pakete mit Typ, letztem Wert und Absender. Die Liste aktualisiert sich laufend. Die Liste ist nach Paket-ID sortiert und zeigt nur Pakete des im Konfigurations-Node eingestellten Miniservers (Miniserver-ID und eigene ID). Einträge, die länger als 60 s nicht mehr empfangen wurden, verschwinden. Ein Klick auf eine Zeile übernimmt den Eingang.
+**Pick inputs visually:** while the edit dialog of the in node is open, it listens on the listen port and lists all received packets with type, last value and sender. The list updates continuously, is sorted by packet ID and only shows packets of the Miniserver set in the configuration node (Miniserver ID and own ID). Entries not received for more than 60 s disappear. Click a row to take its packet ID; the row *all inputs* clears the field.
 
-Ausgabe:
+Output:
 
 ```js
-msg.payload   // Wert: boolean, number, string oder Objekt
-msg.topic     // Paket-ID des Ausgangs in Loxone
+msg.payload   // value: boolean, number, string or object
+msg.topic     // packet ID of the output in Loxone
 msg.dataType  // digital | analog | text | t5 | rgbw | singlechannel | tunablewhite
 msg.loxone    // { sourceId, targetId, address, port }
 ```
 
-Ohne Paket-ID enthält jede Nachricht **alle** bisher empfangenen Eingänge als Objekt:
+Without a packet ID every message contains **all** inputs received so far as an object:
 
 ```js
-msg.payload    // { "10": true, "temp": 21.5, ... }  → z. B. msg.payload["10"]
-msg.changed    // Paket-ID, deren Wert gerade angekommen ist
+msg.payload    // { "10": true, "temp": 21.5, ... }  → e.g. msg.payload["10"]
+msg.changed    // packet ID whose value just arrived
 msg.dataTypes  // { "10": "digital", "temp": "analog", ... }
 msg.loxone     // { sourceId, targetId, address, port }
 ```
 
-Mehrere in-Nodes mit demselben Port teilen sich intern einen UDP-Socket.
+Several in nodes with the same port share one UDP socket.
 
 ### loxone ici out (Node-RED → Loxone)
 
-| Feld | Bedeutung |
-|------|-----------|
-| Miniserver | Konfigurations-Node |
-| Paket-ID | Paket-ID des Eingangs in Loxone Config (max. 8 Zeichen). Leer = `msg.topic` |
-| Datentyp | automatisch, aus `msg.dataType` oder fest |
-| Wiederholen alle | letzter Wert wird zyklisch erneut gesendet (Standard 10 s, 0 = aus) |
+| Field | Meaning |
+|-------|---------|
+| Miniserver | configuration node |
+| Packet ID | packet ID of the input in Loxone Config (max. 8 characters). Empty = `msg.topic` (text or number) |
+| Data type | automatic, from `msg.dataType` or fixed |
+| Repeat every | the last value is resent cyclically (default 10 s, 0 = off) |
 
-Umwandlung von `msg.payload`:
+Conversion of `msg.payload`:
 
-| Datentyp | erlaubte Werte |
-|----------|----------------|
-| digital | `true`/`false`, `1`/`0`, `"on"`/`"off"`, `"ein"`/`"aus"` |
-| analog | Zahl oder Zahl als Text (`"21,5"` geht auch) |
-| text | beliebig, Objekte werden zu JSON |
-| t5 | Bitmaske 0–31 (1 links oben, 2 rechts oben, 4 Mitte, 8 links unten, 16 rechts unten) oder `middle`, `left_upper`, … |
-| rgbw | `{ red, green, blue, white, fadeTime }` (Farben 0–100, fadeTime in s) |
-| singlechannel | Zahl 0–100 oder `{ channel, fadeTime }` |
+| Data type | allowed values |
+|-----------|----------------|
+| digital | `true`/`false`, `1`/`0`, `"on"`/`"off"` |
+| analog | number or number as text (`"21,5"` works too) |
+| text | anything, objects become JSON |
+| t5 | bitmask 0–31 (1 left upper, 2 right upper, 4 middle, 8 left lower, 16 right lower) or `middle`, `left_upper`, … |
+| rgbw | `{ red, green, blue, white, fadeTime }` (colours 0–100, fadeTime in s) |
+| singlechannel | number 0–100 or `{ channel, fadeTime }` |
 | tunablewhite | `{ temperature, brightness, fadeTime }` |
 
-Ungültige Werte erzeugen einen Fehler im Node (abfangbar mit einem *catch*-Node).
+Invalid values raise an error in the node (can be handled with a *catch* node).
 
-**Mehrere Werte auf einmal:** Sind Paket-ID im Node und `msg.topic` leer, darf `msg.payload` mehrere Werte enthalten:
+**Several values at once:** if the node's packet ID and `msg.topic` are empty, `msg.payload` may contain several values:
 
 ```js
-msg.payload = { "10": true, "temp": 21.5 }                     // Objekt nach Paket-ID
-msg.payload = [ { packetId: "10", value: true, dataType: "digital" }, ... ]  // Array, dataType optional
+msg.payload = { "10": true, "temp": 21.5 }                     // object by packet ID
+msg.payload = [ { packetId: "10", value: true, dataType: "digital" }, ... ]  // array, dataType optional
 ```
 
-Bei Datentyp *aus msg.dataType* darf `msg.dataType` bzw. `msg.dataTypes` ein Objekt je Paket-ID sein. Die Ausgabe eines in-Nodes ohne Paket-ID kann also direkt an einen out-Node gehen.
+With data type *from msg.dataType*, `msg.dataType` or `msg.dataTypes` may be an object per packet ID. So the output of an in node without packet ID can go straight into an out node.
 
-## Einrichtung in Loxone Config
+## Setup in Loxone Config
 
-1. Beim Miniserver die **Netzwerk-Intercommunication** aktivieren und dessen **eigene ID** festlegen (das ist die *Miniserver-ID* im Konfigurations-Node).
-2. Ein **Remote-System** für Node-RED anlegen: IP-Adresse des Node-RED-Rechners, einen Port (das ist der *Empfangsport*) und eine ID (das ist die *Eigene ID*). Kein Passwort setzen.
-3. **Loxone → Node-RED:** Ausgänge beim Remote-System anlegen. Deren Namen erscheinen im in-Node.
-4. **Node-RED → Loxone:** Eingänge beim Remote-System anlegen. Deren Paket-ID trägst du im out-Node als *Paket-ID* ein. Alternativ findet die Suche in Loxone Config die Pakete, die der out-Node sendet.
+1. Enable **Network Intercommunication** on the Miniserver and set its **own ID** (this is the *Miniserver ID* in the configuration node).
+2. Add a **remote system** for Node-RED: IP address of the Node-RED computer, a port (this is the *listen port*) and an ID (this is the *own ID*). Do not set a password.
+3. **Loxone → Node-RED:** add outputs to the remote system. Their packet IDs appear in the list of the in node.
+4. **Node-RED → Loxone:** add inputs to the remote system and enter their packet ID in the out node. Alternatively the search in Loxone Config finds the packets the out node sends.
 
-IDs und Namen dürfen höchstens 8 Zeichen lang sein.
+IDs and packet IDs may be at most 8 characters long.
 
-## Sprache
+## Language
 
-Die Nodes gibt es auf Deutsch und Englisch. Node-RED wählt die Sprache automatisch nach der Einstellung im Editor (Benutzereinstellungen → Sprache) bzw. des Browsers.
+The nodes are available in English and German. Node-RED picks the language from the editor setting (User settings → Language) or the browser.
 
-## Einschränkungen
+## Limitations
 
-- Verschlüsselte Intercommunication (Passwort in Loxone Config) wird noch nicht unterstützt. Der in-Node meldet solche Pakete mit einer Warnung.
-- Die Liste im in-Node zeigt nur, was tatsächlich angekommen ist. Die Konfiguration des Miniservers selbst lässt sich über die Intercommunication nicht abfragen.
+- Encrypted intercommunication (password set in Loxone Config) is not supported yet. The in node shows a warning for such packets.
+- The list in the in node only shows what has actually been received. The Miniserver's configuration cannot be read through intercommunication.
 
-## Beispiel
+## Example
 
-Unter *Importieren → Beispiele → node-red-contrib-loxone-ici* gibt es einen Beispiel-Flow.
+*Import → Examples → node-red-contrib-loxone-ici* contains an example flow.
 
-## Entwicklung
+## Development
 
 ```
 npm install
 npm test
 ```
 
-## Lizenz
+## License
 
 MIT

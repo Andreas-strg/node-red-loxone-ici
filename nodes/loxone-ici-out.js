@@ -18,6 +18,20 @@ module.exports = function (RED) {
     const repeatSec = config.repeat === "" || config.repeat === undefined ? 10 : Number(config.repeat)
     node.repeatMs = Number.isFinite(repeatSec) && repeatSec > 0 ? repeatSec * 1000 : 0
 
+    /** übersetzt Fehler aus lib/codec in die Sprache des Editors */
+    const translate = (err) => {
+      if (!(err instanceof codec.CodecError)) return err.message
+      const params = Object.assign({}, err.params)
+      if (params.label) {
+        const key = "loxone-ici-out.fields." + params.label
+        const label = RED._(key)
+        params.label = label === key ? params.label : label
+      }
+      const key = "loxone-ici-out.codec." + err.code
+      const text = RED._(key, params)
+      return text === key ? err.message : text
+    }
+
     /** packetId -> { buffer, timer } : letzter Wert je Ausgang, für zyklisches Senden */
     const outputs = new Map()
 
@@ -80,7 +94,7 @@ module.exports = function (RED) {
 
       // Mehrere Werte: ohne Paket-ID im Node und ohne msg.topic wird
       // { Paket-ID: Wert } oder [ { packetId, value, dataType }, ... ] erwartet.
-      const topic = typeof msg.topic === "string" ? msg.topic.trim() : ""
+      const topic = typeof msg.topic === "string" || typeof msg.topic === "number" ? String(msg.topic).trim() : ""
       let entries
       if (!node.packetId && !topic && msg.payload !== null && typeof msg.payload === "object" && !Buffer.isBuffer(msg.payload)) {
         if (Array.isArray(msg.payload)) {
@@ -118,7 +132,7 @@ module.exports = function (RED) {
         }
       } catch (err) {
         const failed = entries[encodedList.length]
-        const text = (entries.length > 1 ? failed.packetId + ": " : "") + err.message
+        const text = (entries.length > 1 ? failed.packetId + ": " : "") + translate(err)
         node.status({ fill: "red", shape: "ring", text: text.slice(0, 40) })
         done(new Error(text))
         return

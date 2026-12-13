@@ -4,9 +4,13 @@
     return !v || new TextEncoder().encode(v).length <= 8
   }
 
+  function cleanHost(h) {
+    return String(h || "").trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").split(/[/?#]/)[0]
+  }
+
   RED.nodes.registerType("loxone-ici-config", {
     category: "config",
-    icon: "loxone-ici-config.svg",
+    icon: "loxone-ici.svg",
     defaults: {
       name: { value: "" },
       host: { value: "", required: true },
@@ -17,7 +21,7 @@
       bindAddress: { value: "" }
     },
     label: function () {
-      return this.name || ((this.miniserverId ? this.miniserverId + " @ " : "") + (this.host || "Loxone Miniserver"))
+      return this.name || ((this.miniserverId ? this.miniserverId + " @ " : "") + (cleanHost(this.host) || "Loxone Miniserver"))
     }
   })
 })()

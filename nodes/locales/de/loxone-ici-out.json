@@ -33,6 +33,22 @@
     },
     "status": {
       "multi": "__count__ Werte"
+    },
+    "codec": {
+      "idMissing": "__label__ fehlt",
+      "idTooLong": "__label__ \"__id__\" ist zu lang (höchstens __max__ Zeichen)",
+      "notANumber": "__label__: \"__value__\" ist keine Zahl",
+      "outOfRange": "__label__ muss zwischen __min__ und __max__ liegen (ist __value__)",
+      "notDigital": "\"__value__\" ist kein gültiger Digitalwert (erlaubt: true/false, 1/0, on/off, ein/aus)",
+      "rgbwObject": "RGBW erwartet ein Objekt { red, green, blue, white, fadeTime }",
+      "tunableWhiteObject": "Tunable White erwartet ein Objekt { temperature, brightness, fadeTime }",
+      "unknownType": "unbekannter Datentyp \"__type__\""
+    },
+    "fields": {
+      "ownId": "Eigene ID",
+      "miniserverId": "Miniserver-ID",
+      "packetId": "Paket-ID",
+      "value": "Wert"
     }
   }
 }

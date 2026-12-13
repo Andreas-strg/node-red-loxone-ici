@@ -75,3 +75,29 @@ test("Kopf ist byte-gleich mit loxone-ici für kurze Pakete", () => {
   const own = codec.encode({ ownId: "nodered", remoteId: "ms1", packetId: "temp", dataType: "analog", value: 21.5 }).buffer
   assert.ok(own.equals(lib))
 })
+
+test("decode verwirft beschädigte und unbekannte Pakete, ohne zu werfen", () => {
+  const base = codec.encode({ ownId: "a", remoteId: "b", packetId: "p", dataType: "analog", value: 1.5 }).buffer
+  const unknownType = Buffer.from(base)
+  unknownType[37] = 9
+  assert.strictEqual(codec.decode(unknownType).kind, "unknown")
+  assert.strictEqual(codec.decode(base.subarray(0, base.length - 1)).kind, "unknown")
+  for (let i = 0; i < 5000; i++) {
+    const b = Buffer.from(base)
+    b[8 + Math.floor(Math.random() * (b.length - 8))] = Math.floor(Math.random() * 256)
+    const r = codec.decode(i % 3 ? b : b.subarray(0, 38 + (i % 8)))
+    assert.ok(["io", "unknown"].includes(r.kind))
+    if (r.kind === "io") assert.ok(r.dataType)
+  }
+})
+
+test("Fehler tragen Code und Parameter zum Übersetzen", () => {
+  try {
+    codec.convertValue("analog", "abc")
+    assert.fail("hätte werfen müssen")
+  } catch (e) {
+    assert.ok(e instanceof codec.CodecError)
+    assert.strictEqual(e.code, "notANumber")
+    assert.strictEqual(e.params.value, "abc")
+  }
+})

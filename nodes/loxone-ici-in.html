@@ -6,6 +6,7 @@
 
   function stopScan(node) {
     node._loxoneScanActive = false
+    node._loxoneScanRun = (node._loxoneScanRun || 0) + 1 // laufende Anfragen verwerfen
     clearTimeout(node._loxoneScanTimer)
   }
 
@@ -25,7 +26,7 @@
     },
     inputs: 0,
     outputs: 1,
-    icon: "loxone-ici-in.svg",
+    icon: "loxone-ici.svg",
     paletteLabel: function () { return this._("loxone-ici-in.paletteLabel") },
     label: function () {
       return this.name || this.packetId || "loxone ici in"
@@ -96,33 +97,38 @@
 
       // Suche läuft automatisch, solange der Dialog offen ist
       var scanError = false
+      stopScan(node) // falls noch eine Suche vom letzten Öffnen läuft
+      var run = node._loxoneScanRun
+      function active() { return node._loxoneScanActive && node._loxoneScanRun === run }
       function scanLoop() {
-        if (!node._loxoneScanActive) return
+        if (!active()) return
+        var st = serverSettings()
         $.ajax({
           url: "loxone-ici/scan",
           type: "POST",
           contentType: "application/json",
           data: JSON.stringify({
-            port: serverSettings().port,
-            bindAddress: serverSettings().bindAddress,
-            miniserverId: serverSettings().miniserverId,
-            ownId: serverSettings().ownId,
+            port: st.port,
+            bindAddress: st.bindAddress,
+            miniserverId: st.miniserverId,
+            ownId: st.ownId,
             duration: 5,
             untilPacket: true
           })
         }).done(function (items) {
           scanError = false
-          if (!node._loxoneScanActive) return
+          if (!active()) return
           var top = $list.scrollTop()
           render(items)
           $list.scrollTop(top)
           $("#loxone-ici-in-scan-label").text("")
         }).fail(function (xhr) {
+          if (!active()) return
           var err = (xhr.responseJSON && xhr.responseJSON.error) || xhr.statusText
           $("#loxone-ici-in-scan-label").text(node._("loxone-ici-in.errors.scanFailed", { error: err }))
           scanError = true
         }).always(function () {
-          if (node._loxoneScanActive) node._loxoneScanTimer = setTimeout(scanLoop, scanError ? 5000 : 0)
+          if (active()) node._loxoneScanTimer = setTimeout(scanLoop, scanError ? 5000 : 0)
         })
       }
       node._loxoneScanActive = true
